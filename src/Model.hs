@@ -1,12 +1,21 @@
 module Model where
 
+data Especie = Cao | Gato | Tartaruga | Coelho | Passaro 
+    deriving (Show, Eq)
+
+data Sexo = Macho | Femea
+    deriving (Show, Eq)
+
+data Porte = Pequeno | Medio | Grande
+    deriving (Show, Eq)
+
 -- | Definição da entidade Animal
 data Animal = Animal {
     idAnimal   :: Int,
-    especie    :: String,
-    sexo       :: String,
+    especie    :: Especie,
+    sexo       :: Sexo,
     nome       :: String,
-    porte      :: String,
+    porte      :: Porte,
     idade      :: Int,
     adotado    :: Bool
 } deriving (Show, Eq)
@@ -29,3 +38,8 @@ data Adocao = Adocao {
 } deriving (Show, Eq)
 
 type ListaDeAdocoes = [Adocao]
+
+data ErroDominio = AnimalInexistente | AdontanteInexistente | AnimalJaAdotado | IdDuplicado | IdInvalido | IdadeInvalida | NomeVazio | TelefoneInvalido | EstadoInicialInvalido
+    deriving (Show, Eq) 
+
+type Estado = (ListaDeAnimais, ListaDeAdotantes, ListaDeAdocoes)

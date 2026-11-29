@@ -72,7 +72,7 @@ procurarPorNome procurado (a:xs)
     | nome a == procurado = a : procurarPorNome procurado xs
     | otherwise           = procurarPorNome procurado xs
 
-procurarPorEspecie :: String -> ListaDeAnimais -> ListaDeAnimais
+procurarPorEspecie :: Especie -> ListaDeAnimais -> ListaDeAnimais
 procurarPorEspecie _ [] = []
 procurarPorEspecie procurada (a:xs)
     | especie a == procurada = a : procurarPorEspecie procurada xs
