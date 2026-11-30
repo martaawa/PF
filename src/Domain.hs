@@ -71,3 +71,138 @@ procurarPorNome procurado = filter ((== procurado) . nome)
 
 procurarPorEspecie :: Especie -> ListaDeAnimais -> ListaDeAnimais
 procurarPorEspecie procurada = filter ((== procurada) . especie)
+
+dataErroAnimal
+    = IdDuplicado Int
+    | AnimalNaoEncontrado Int
+    | AnimalAdotadoNaoRemovivel Int
+    | DadosInvalidos String
+    deriving (Show,Eq)
+
+mensagemErroAnimal :: ErroAnimal -> String
+mensagemErroAnimal (IdDuplicado i)               = "Erro: Ja existe um animal com este ID" ++ show i
+mensagemErroAnimal (AnimalNaoEncontrado i)       = "Erro: nao existe nenhum animal com ID" ++ show i
+mensagemErroAnimal (AnimalAdotadoNaoRemovivel 1) = "Erro: o animal com ID" ++ show i " ja foi adotado e nao pode ser removido"
+mensagemErroAnimal (DadosInvalidos motivo)       = "Erro: dados invalidos (" ++ motivo ++ " )"
+
+sexosValidos, portesValidos :: [String]
+sexosValidos  = ["Macho", "Femea"]
+portesValidos = ["Pequeno", "Medio", "Grande"]
+
+encontrarAnimal :: Int -> ListaDeAnimais -> Either ErroAnimal Animal
+encontrarAnimal i lista =
+    case filter ((== i) . idAnimal) lista of
+        (a:_) -> Right a
+        []    -> Left (AnimalNaoEncontrado i)
+
+exigir :: Bool -> String -> Either ErroAnimal ()
+exigir True  _      = Right ()
+exigir False motivo = Left (DadosInvalidos motivo)
+
+validarAnimal :: Animal -> Either ErroAnimal Animal
+validarAnimal a = do
+    exigir (idAnimal a > 0)               "o ID tem de ser positivo"
+    exigir (not (null (nome a)))          "o nome nao pode estar vazio"
+    exigir (not (null (especie a)))       "a especie nao pode estar vazia"
+    exigir (idade a >= 0)                 "a idade nao pode ser negativa"
+    exigir (sexo a `elem` sexosValidos)   ("sexo tem de ser um de " ++ show sexosValidos)
+    exigir (porte a `elem` portesValidos) ("porte tem de ser um de " ++ show portesValidos)
+    return a
+
+
+proximoIdAnimal :: ListaDeAnimais -> Int
+proximoIdAnimal = (+ 1) . foldr (max . idAnimal) 0
+
+
+adicionarAnimal :: Animal -> ListaDeAnimais -> Either ErroAnimal ListaDeAnimais
+adicionarAnimal a lista
+    | animalExiste (idAnimal a) lista = Left (IdDuplicado (idAnimal a))
+    | otherwise = do
+        valido <- validarAnimal a
+        return (lista ++ [valido])
+
+
+removerAnimal :: Int -> ListaDeAnimais -> Either ErroAnimal ListaDeAnimais
+removerAnimal i lista = do
+    a <- encontrarAnimal i lista
+    if adotado a
+        then Left (AnimalAdotadoNaoRemovivel i)
+        else Right (filter ((/= i) . idAnimal) lista)
+
+
+atualizarAnimal :: Int -> (Animal -> Animal) -> ListaDeAnimais -> Either ErroAnimal ListaDeAnimais
+atualizarAnimal i f lista = do
+    atual <- encontrarAnimal i lista
+    let novo = f atual
+    exigir (idAnimal novo == i) "o ID de um animal nao pode ser alterado"
+    _ <- validarAnimal novo
+    return (map (\a -> if idAnimal a == i then novo else a) lista)
+
+
+atualizarNome :: Int -> String -> ListaDeAnimais -> Either ErroAnimal ListaDeAnimais
+atualizarNome i n = atualizarAnimal i (\a -> a { nome = n })
+
+atualizarIdade :: Int -> Int -> ListaDeAnimais -> Either ErroAnimal ListaDeAnimais
+atualizarIdade i x = atualizarAnimal i (\a -> a { idade = x })
+
+atualizarPorte :: Int -> String -> ListaDeAnimais -> Either ErroAnimal ListaDeAnimais
+atualizarPorte i p = atualizarAnimal i (\a -> a { porte = p })
+
+
+nomesDisponiveis :: ListaDeAnimais -> [String]
+nomesDisponiveis = map nome . filter (not . adotado)
+
+disponiveisDaEspecie :: String -> ListaDeAnimais -> ListaDeAnimais
+disponiveisDaEspecie e = filter (not . adotado) . filter ((== e) . especie)
+
+quantosDisponiveis :: ListaDeAnimais -> Int
+quantosDisponiveis = length . filter (not . adotado)
+
+nomesAdotadosPor :: Int -> ListaDeAdocoes -> ListaDeAnimais -> [String]
+nomesAdotadosPor c adocoes =
+    map nome . filter ((`elem` ids) . idAnimal)
+  where
+    ids = map adocaoAnimalId (filter ((== c) . adocaoAdotanteId) adocoes)
+
+
+
+contarPor :: (Animal -> String) -> ListaDeAnimais -> [(String, Int)]
+contarPor criterio = foldr (incrementar . criterio) []
+  where
+    incrementar k [] = [(k, 1)]
+    incrementar k ((k', n) : resto)
+        | k == k'   = (k', n + 1) : resto
+        | otherwise = (k', n) : incrementar k resto
+
+contarPorEspecie :: ListaDeAnimais -> [(String, Int)]
+contarPorEspecie = contarPor especie
+
+contarPorPorte :: ListaDeAnimais -> [(String, Int)]
+contarPorPorte = contarPor porte
+
+contarPorSexo :: ListaDeAnimais -> [(String, Int)]
+contarPorSexo = contarPor sexo
+
+mediaIdade :: ListaDeAnimais -> Maybe Double
+mediaIdade [] = Nothing
+mediaIdade as = Just (fromIntegral soma / fromIntegral (length as))
+  where
+    soma = foldl (\acc a -> acc + idade a) 0 as
+
+taxaDeAdocao :: ListaDeAnimais -> Maybe Double
+taxaDeAdocao [] = Nothing
+taxaDeAdocao as = Just (100 * fromIntegral adotados / fromIntegral (length as))
+  where
+    adotados = length (filter adotado as)
+
+numeroAdocoesDe :: Int -> ListaDeAdocoes -> Int
+numeroAdocoesDe c = length . filter ((== c) . adocaoAdotanteId)
+
+adotanteComMaisAdocoes :: ListaDeAdotantes -> ListaDeAdocoes -> Maybe Adotante
+adotanteComMaisAdocoes ads adocoes = foldr melhor Nothing ads
+  where
+    total = (`numeroAdocoesDe` adocoes) . idAdotante
+    melhor ad Nothing = Just ad
+    melhor ad (Just atual)
+        | total ad >= total atual = Just ad
+        | otherwise               = Just atual  
