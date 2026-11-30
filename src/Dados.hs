@@ -38,8 +38,8 @@ animalNovo =
     Animal 11 Gato Macho "Simba" Medio 0 False
 
 
-AnimalInvalido :: Animal
-AnimalInvalido =
+animalInvalido :: Animal
+animalInvalido =
     Animal 12 Gato Femea "Luna" Medio (-1) False
 
 adotanteNovo :: Adotante

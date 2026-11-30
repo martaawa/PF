@@ -21,16 +21,14 @@ estaAdotado procurado (Animal i _ _ _ _ _ est : xs)
     | otherwise      = estaAdotado procurado xs
 
 marcarComoAdotado :: Int -> ListaDeAnimais -> ListaDeAnimais
-marcarComoAdotado _ [] = []
-marcarComoAdotado procurado (a@(Animal i _ _ _ _ _ _) : xs)
-    | procurado == i = a { adotado = True } : xs
-    | otherwise      = a : marcarComoAdotado procurado xs
+marcarComoAdotado procurado = map atualizar
+  where
+    atualizar a
+        | idAnimal a == procurado = a { adotado = True }
+        | otherwise               = a
 
 obterAnimaisDisponiveis :: ListaDeAnimais -> ListaDeAnimais
-obterAnimaisDisponiveis [] = []
-obterAnimaisDisponiveis (a:xs)
-    | not (adotado a) = a : obterAnimaisDisponiveis xs
-    | otherwise       = obterAnimaisDisponiveis xs
+obterAnimaisDisponiveis = filter (not . adotado)
 
 obterAnimaisAdotados :: ListaDeAnimais -> ListaDeAnimais
 obterAnimaisAdotados [] = []
@@ -39,11 +37,14 @@ obterAnimaisAdotados (a:xs)
     | otherwise = obterAnimaisAdotados xs
 
 adicionarAdocoes :: Int -> Int -> ListaDeAdotantes -> ListaDeAdotantes
-adicionarAdocoes _ qtd [] = []
-adicionarAdocoes procurado qtd (ad@(Adotante i n t nAd) : xs)
-    | qtd <= 0       = ad : xs
-    | procurado == i = ad { numeroAdocoes = nAd + qtd } : xs
-    | otherwise      = ad : adicionarAdocoes procurado qtd xs
+adicionarAdocoes procurado qtd
+    | qtd <= 0  = id
+    | otherwise = map atualizar
+  where
+    atualizar ad
+        | idAdotante ad == procurado =
+            ad { numeroAdocoes = numeroAdocoes ad + qtd }
+        | otherwise = ad
 
 realizarAdocao :: Int -> Int -> ListaDeAnimais -> ListaDeAdotantes -> ListaDeAdocoes -> (ListaDeAnimais, ListaDeAdotantes, ListaDeAdocoes)
 realizarAdocao animalId clienteId listaA listaAd listaAdoc
@@ -57,8 +58,7 @@ realizarAdocao animalId clienteId listaA listaAd listaAdoc
         in (novosAnimais, novosAdotantes, novaAdocao : listaAdoc)
 
 totalDeAdocoes :: ListaDeAdotantes -> Int
-totalDeAdocoes [] = 0
-totalDeAdocoes (Adotante _ _ _ nAd : xs) = nAd + totalDeAdocoes xs
+totalDeAdocoes = foldr (\ad total -> numeroAdocoes ad + total) 0
 
 animaisDeAdotante :: Int -> ListaDeAdocoes -> [Int]
 animaisDeAdotante _ [] = []
@@ -67,13 +67,7 @@ animaisDeAdotante clienteId (Adocao animId adotId : xs)
     | otherwise           = animaisDeAdotante clienteId xs
 
 procurarPorNome :: String -> ListaDeAnimais -> ListaDeAnimais
-procurarPorNome _ [] = []
-procurarPorNome procurado (a:xs)
-    | nome a == procurado = a : procurarPorNome procurado xs
-    | otherwise           = procurarPorNome procurado xs
+procurarPorNome procurado = filter ((== procurado) . nome)
 
 procurarPorEspecie :: Especie -> ListaDeAnimais -> ListaDeAnimais
-procurarPorEspecie _ [] = []
-procurarPorEspecie procurada (a:xs)
-    | especie a == procurada = a : procurarPorEspecie procurada xs
-    | otherwise              = procurarPorEspecie procurada xs
+procurarPorEspecie procurada = filter ((== procurada) . especie)
