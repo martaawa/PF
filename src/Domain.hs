@@ -1,6 +1,6 @@
 module Domain where
 
-import Model
+import Model hiding (IdDuplicado)
 
 animalExiste :: Int -> ListaDeAnimais -> Bool
 animalExiste _ [] = False
@@ -72,7 +72,24 @@ procurarPorNome procurado = filter ((== procurado) . nome)
 procurarPorEspecie :: Especie -> ListaDeAnimais -> ListaDeAnimais
 procurarPorEspecie procurada = filter ((== procurada) . especie)
 
-dataErroAnimal
+procurarPorSexo :: Sexo -> ListaDeAnimais -> ListaDeAnimais
+procurarPorSexo procurado = filter ((== procurado) . sexo)
+
+procurarPorPorte :: Porte -> ListaDeAnimais -> ListaDeAnimais
+procurarPorPorte procurado = filter ((== procurado) . porte)
+
+procurarPorIdade :: Int -> ListaDeAnimais -> ListaDeAnimais
+procurarPorIdade procurada = filter ((== procurada) . idade)
+
+procurarPorCaracteristicas :: Especie -> Sexo -> Porte -> Int -> ListaDeAnimais -> ListaDeAnimais
+procurarPorCaracteristicas e s p i =
+    procurarPorEspecie e .
+    procurarPorSexo s .
+    procurarPorPorte p .
+    procurarPorIdade i
+
+
+data ErroAnimal
     = IdDuplicado Int
     | AnimalNaoEncontrado Int
     | AnimalAdotadoNaoRemovivel Int
@@ -82,7 +99,7 @@ dataErroAnimal
 mensagemErroAnimal :: ErroAnimal -> String
 mensagemErroAnimal (IdDuplicado i)               = "Erro: Ja existe um animal com este ID" ++ show i
 mensagemErroAnimal (AnimalNaoEncontrado i)       = "Erro: nao existe nenhum animal com ID" ++ show i
-mensagemErroAnimal (AnimalAdotadoNaoRemovivel 1) = "Erro: o animal com ID" ++ show i " ja foi adotado e nao pode ser removido"
+mensagemErroAnimal (AnimalAdotadoNaoRemovivel i) = "Erro: o animal com ID" ++ show i ++" ja foi adotado e nao pode ser removido"
 mensagemErroAnimal (DadosInvalidos motivo)       = "Erro: dados invalidos (" ++ motivo ++ " )"
 
 sexosValidos, portesValidos :: [String]
@@ -152,8 +169,9 @@ atualizarPorte i p = atualizarAnimal i (\a -> a { porte = p })
 nomesDisponiveis :: ListaDeAnimais -> [String]
 nomesDisponiveis = map nome . filter (not . adotado)
 
-disponiveisDaEspecie :: String -> ListaDeAnimais -> ListaDeAnimais
-disponiveisDaEspecie e = filter (not . adotado) . filter ((== e) . especie)
+disponiveisDaEspecie :: Especie -> ListaDeAnimais -> ListaDeAnimais
+disponiveisDaEspecie e = 
+    obterAnimaisDisponiveis . procurarPorEspecie e
 
 quantosDisponiveis :: ListaDeAnimais -> Int
 quantosDisponiveis = length . filter (not . adotado)

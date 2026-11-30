@@ -43,3 +43,49 @@ main = do
         then putStrLn "  RESULTADO: TODOS OS TESTES PASSARAM!  "
         else putStrLn "  RESULTADO: EXISTEM TESTES A FALHAR!  "
     putStrLn "========================================"
+
+
+    -- Testes de pesquisa e filtragem
+
+    testePesquisaNome :: Bool
+    testePesquisaNome = 
+        map nome (procurarPorNome "Jack" animaisIniciais) == ["Jack"]
+    
+    testePesquisaEspecie :: Bool
+    testePesquisaEspecie = 
+        map nome (procurarPorEspecie Cao animaisIniciais) == ["Jack", "Rex", "Buddy", "Max"]
+
+    testePesquisaSexo :: Bool
+    testePesquisaSexo = 
+        map nome (procurarPorSexo Femea animaisIniciais) == ["Luna", "Bella", "Daisy", "Lucy"]
+
+    testePesquisaPorte :: Bool
+    testePesquisaPorte =
+        map nome (procurarPorPorte Pequeno animaisIniciais) == ["Luna", "Bella", "Daisy"]  
+    
+    testePesquisaIdade :: Bool
+    testePesquisaIdade =
+        map nome (procurarPorIdade 2 animaisIniciais) == ["Max", "Blue"]
+    
+    testePesquisaCaracteristicas :: Bool
+    testePesquisaCaracteristicas =
+        map nome (procurarPorCaracteristicas Cao Macho Medio 3 animaisIniciais) == ["Rex"]
+
+    testeDisponiveisDaEspecie :: Bool
+    testeDisponiveisDaEspecie =
+        map nome (disponiveisDaEspecie Gato animaisIniciais) == []
+    
+    -- Casos Limite
+
+    testePesquisaListaVazia :: Bool
+    testePesquisaListaVazia =
+        procurarPorEspecie Cao [] == []
+    
+    testePesquisaSemResultados :: Bool
+    testePesquisaSemResultados =
+        procurarPorNome "Inexistente" animaisIniciais == []
+    
+    testeCaracteristicasSemResultados :: Bool
+    testeCaracteristicasSemResultados =
+        procurarPorCaracteristicas Cao Femea Grande 10 animaisIniciais == []
+    
