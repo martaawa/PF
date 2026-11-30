@@ -20,6 +20,13 @@ estaAdotado procurado (Animal i _ _ _ _ _ est : xs)
     | procurado == i = est
     | otherwise      = estaAdotado procurado xs
 
+-- Verificar disponibilidade de um animal
+
+estaDisponivel :: Int -> ListaDeAnimais -> Bool
+estaDisponivel procurado animais =
+    animalExiste procurado animais &&
+    not (estaAdotado procurado animais)
+
 marcarComoAdotado :: Int -> ListaDeAnimais -> ListaDeAnimais
 marcarComoAdotado procurado = map atualizar
   where
@@ -51,7 +58,7 @@ realizarAdocao animalId clienteId listaA listaAd listaAdoc
     | not (animalExiste animalId listaA)    = (listaA, listaAd, listaAdoc)
     | not (clienteExiste clienteId listaAd)  = (listaA, listaAd, listaAdoc)
     | estaAdotado animalId listaA            = (listaA, listaAd, listaAdoc)
-    | otherwise = 
+    | otherwise =
         let novosAnimais   = marcarComoAdotado animalId listaA
             novosAdotantes = adicionarAdocoes clienteId 1 listaAd
             novaAdocao     = Adocao animalId clienteId
@@ -102,10 +109,6 @@ mensagemErroAnimal (AnimalNaoEncontrado i)       = "Erro: nao existe nenhum anim
 mensagemErroAnimal (AnimalAdotadoNaoRemovivel i) = "Erro: o animal com ID" ++ show i ++" ja foi adotado e nao pode ser removido"
 mensagemErroAnimal (DadosInvalidos motivo)       = "Erro: dados invalidos (" ++ motivo ++ " )"
 
-sexosValidos, portesValidos :: [String]
-sexosValidos  = ["Macho", "Femea"]
-portesValidos = ["Pequeno", "Medio", "Grande"]
-
 encontrarAnimal :: Int -> ListaDeAnimais -> Either ErroAnimal Animal
 encontrarAnimal i lista =
     case filter ((== i) . idAnimal) lista of
@@ -118,12 +121,9 @@ exigir False motivo = Left (DadosInvalidos motivo)
 
 validarAnimal :: Animal -> Either ErroAnimal Animal
 validarAnimal a = do
-    exigir (idAnimal a > 0)               "o ID tem de ser positivo"
-    exigir (not (null (nome a)))          "o nome nao pode estar vazio"
-    exigir (not (null (especie a)))       "a especie nao pode estar vazia"
-    exigir (idade a >= 0)                 "a idade nao pode ser negativa"
-    exigir (sexo a `elem` sexosValidos)   ("sexo tem de ser um de " ++ show sexosValidos)
-    exigir (porte a `elem` portesValidos) ("porte tem de ser um de " ++ show portesValidos)
+    exigir (idAnimal a > 0) "o ID tem de ser positivo"
+    exigir (not (null (nome a))) "o nome nao pode estar vazio"
+    exigir (idade a >= 0) "a idade nao pode ser negativa"
     return a
 
 
@@ -162,7 +162,7 @@ atualizarNome i n = atualizarAnimal i (\a -> a { nome = n })
 atualizarIdade :: Int -> Int -> ListaDeAnimais -> Either ErroAnimal ListaDeAnimais
 atualizarIdade i x = atualizarAnimal i (\a -> a { idade = x })
 
-atualizarPorte :: Int -> String -> ListaDeAnimais -> Either ErroAnimal ListaDeAnimais
+atualizarPorte :: Int -> Porte -> ListaDeAnimais -> Either ErroAnimal ListaDeAnimais
 atualizarPorte i p = atualizarAnimal i (\a -> a { porte = p })
 
 
@@ -170,11 +170,15 @@ nomesDisponiveis :: ListaDeAnimais -> [String]
 nomesDisponiveis = map nome . filter (not . adotado)
 
 disponiveisDaEspecie :: Especie -> ListaDeAnimais -> ListaDeAnimais
-disponiveisDaEspecie e = 
+disponiveisDaEspecie e =
     obterAnimaisDisponiveis . procurarPorEspecie e
 
 quantosDisponiveis :: ListaDeAnimais -> Int
-quantosDisponiveis = length . filter (not . adotado)
+quantosDisponiveis = foldr contar 0
+  where
+    contar a total
+        | not (adotado a) = total + 1
+        | otherwise      = total
 
 nomesAdotadosPor :: Int -> ListaDeAdocoes -> ListaDeAnimais -> [String]
 nomesAdotadosPor c adocoes =
@@ -182,9 +186,41 @@ nomesAdotadosPor c adocoes =
   where
     ids = map adocaoAnimalId (filter ((== c) . adocaoAdotanteId) adocoes)
 
+totalAnimais :: ListaDeAnimais -> Int
+totalAnimais = foldr contar 0
+  where
+    contar _ total = total + 1
 
 
-contarPor :: (Animal -> String) -> ListaDeAnimais -> [(String, Int)]
+totalAnimaisAdotados :: ListaDeAnimais -> Int
+totalAnimaisAdotados = foldr contar 0
+  where
+    contar a total
+        | adotado a = total + 1
+        | otherwise = total
+
+
+somaIdades :: ListaDeAnimais -> Int
+somaIdades = foldl somar 0
+  where
+    somar total a = total + idade a
+
+
+idadeMaxima :: ListaDeAnimais -> Maybe Int
+idadeMaxima [] = Nothing
+idadeMaxima (a:xs) = Just (foldl maior (idade a) xs)
+  where
+    maior atual animal = max atual (idade animal)
+
+
+idadeMinima :: ListaDeAnimais -> Maybe Int
+idadeMinima [] = Nothing
+idadeMinima (a:xs) = Just (foldl menor (idade a) xs)
+  where
+    menor atual animal = min atual (idade animal)
+
+
+contarPor :: Eq b => (Animal -> b) -> ListaDeAnimais -> [(b, Int)]
 contarPor criterio = foldr (incrementar . criterio) []
   where
     incrementar k [] = [(k, 1)]
@@ -192,26 +228,26 @@ contarPor criterio = foldr (incrementar . criterio) []
         | k == k'   = (k', n + 1) : resto
         | otherwise = (k', n) : incrementar k resto
 
-contarPorEspecie :: ListaDeAnimais -> [(String, Int)]
+contarPorEspecie :: ListaDeAnimais -> [(Especie, Int)]
 contarPorEspecie = contarPor especie
 
-contarPorPorte :: ListaDeAnimais -> [(String, Int)]
+contarPorPorte :: ListaDeAnimais -> [(Porte, Int)]
 contarPorPorte = contarPor porte
 
-contarPorSexo :: ListaDeAnimais -> [(String, Int)]
+contarPorSexo :: ListaDeAnimais -> [(Sexo, Int)]
 contarPorSexo = contarPor sexo
 
 mediaIdade :: ListaDeAnimais -> Maybe Double
 mediaIdade [] = Nothing
-mediaIdade as = Just (fromIntegral soma / fromIntegral (length as))
-  where
-    soma = foldl (\acc a -> acc + idade a) 0 as
+mediaIdade animais =
+    Just (fromIntegral (somaIdades animais) /
+          fromIntegral (totalAnimais animais))
 
 taxaDeAdocao :: ListaDeAnimais -> Maybe Double
 taxaDeAdocao [] = Nothing
-taxaDeAdocao as = Just (100 * fromIntegral adotados / fromIntegral (length as))
-  where
-    adotados = length (filter adotado as)
+taxaDeAdocao animais =
+    Just (100 * fromIntegral (totalAnimaisAdotados animais) /
+          fromIntegral (totalAnimais animais))
 
 numeroAdocoesDe :: Int -> ListaDeAdocoes -> Int
 numeroAdocoesDe c = length . filter ((== c) . adocaoAdotanteId)
@@ -223,4 +259,4 @@ adotanteComMaisAdocoes ads adocoes = foldr melhor Nothing ads
     melhor ad Nothing = Just ad
     melhor ad (Just atual)
         | total ad >= total atual = Just ad
-        | otherwise               = Just atual  
+        | otherwise               = Just atual

@@ -19,8 +19,8 @@ animaisIniciais =
 adotantesIniciais :: ListaDeAdotantes
 adotantesIniciais =
     [ Adotante 1 "Mariana" "912345678" 2
-    , Adotante 2 "Joaquim" "923456789" 1
-    , Adotante 3 "Ana" "934567890" 3
+    , Adotante 2 "Joaquim" "923456789" 0
+    , Adotante 3 "Ana" "934567890" 2
     ]
 
 adocoesIniciais :: ListaDeAdocoes
