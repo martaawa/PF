@@ -27,7 +27,7 @@ Nesta segunda etapa, o objetivo consiste em desenvolver e melhorar a lógica fun
 - Utilização de funções de ordem superior (`map`, `filter`, `foldr` e `foldl`).
 - Implementação de estatísticas de animais e adoções.
 - Implementação de pipelines de transformação de dados.
-- Utilização dos tipos `Maybe` e `Either`.
+- Utilização do tipo `Maybe` para representar operações que podem falhar.
 - Tratamento de situações de erro.
 - Organização dos módulos e separação da lógica funcional do `IO`.
 - Integração das funcionalidades desenvolvidas.
@@ -234,7 +234,7 @@ Antes de adicionar o animal, verifica se:
 
 A função `proximoIdAnimal` permite calcular um novo identificador, utilizando `foldr` para encontrar o maior ID existente e somando uma unidade.
 
-A função `adicionarAnimal` utiliza o tipo `Either` para devolver o resultado da operação ou uma situação de erro.
+A função `adicionarAnimal` utiliza o tipo `Maybe`: devolve `Just` com a nova lista quando a operação é válida e `Nothing` quando existe um identificador repetido ou dados inválidos.
 
 A lista original não é alterada: quando a operação é válida, a função devolve uma nova lista com o animal acrescentado.
 
@@ -459,10 +459,10 @@ Foi definido o tipo `ErroAnimal` para representar diferentes situações de erro
 
 Foi também definida a função `mensagemErroAnimal`, que transforma os erros em mensagens compreensíveis.
 
-As funções de gestão de animais que podem apresentar erros utilizam o tipo `Either`.
+As funções de gestão de animais que podem apresentar erros utilizam o tipo `Maybe`.
 
-- `Left`: representa uma situação de erro.
-- `Right`: representa uma operação bem-sucedida.
+- `Nothing`: representa uma situação de erro ou a ausência do elemento procurado.
+- `Just`: representa uma operação bem-sucedida e contém o resultado.
 
 A função `validarAnimal` verifica se o identificador é positivo, se o nome não está vazio e se a idade não é negativa.
 
@@ -476,11 +476,31 @@ Foram implementadas funções para remover e atualizar os dados dos animais:
 - `atualizarIdade`: altera a idade de um animal.
 - `atualizarPorte`: altera o porte de um animal.
 
-As funções de atualização verificam se o animal existe e se os novos dados são válidos.
+As funções de atualização verificam se o animal existe e se os novos dados são válidos. Quando uma operação não pode ser realizada, devolvem `Nothing`.
 
 O identificador do animal não pode ser alterado através da função `atualizarAnimal`.
 
-### 20. Separação da lógica funcional do IO
+### 20. Gestão de adotantes
+
+Foram implementadas funções para validar e gerir os adotantes:
+
+- `validarAdotante`: verifica se o ID é positivo, se o nome não está vazio, se o telefone tem nove dígitos e se o número de adoções não é negativo.
+- `adicionarAdotante`: adiciona um adotante, rejeitando IDs repetidos ou dados inválidos.
+- `encontrarAdotante`: procura um adotante pelo seu ID.
+- `removerAdotante`: remove um adotante que exista e ainda não tenha adoções.
+- `atualizarAdotante`: atualiza os dados de um adotante sem permitir alterar o seu ID.
+- `atualizarNomeAdotante`: atualiza o nome de um adotante.
+- `atualizarTelefone`: atualiza o telefone, mantendo a validação dos dados.
+
+Estas funções utilizam `Maybe`, devolvendo `Nothing` quando a operação não é válida.
+
+### 21. Realização e cancelamento de adoções
+
+A função `realizarAdocao` verifica se o animal e o adotante existem e se o animal está disponível. Quando a operação é válida, marca o animal como adotado, atualiza o contador do adotante e acrescenta um registo à lista de adoções.
+
+A função `cancelarAdocao` desfaz uma adoção existente. Para isso, marca o animal como disponível, diminui o contador do adotante e remove o respetivo registo do histórico. Se a adoção não existir ou os dados forem inválidos, devolve `Nothing`.
+
+### 22. Separação da lógica funcional do IO
 
 A lógica funcional encontra-se no módulo `Domain`, onde são utilizadas funções puras para consultar, filtrar, atualizar e transformar os dados.
 
@@ -494,7 +514,7 @@ Foram criadas funções auxiliares para organizar a apresentação das funcional
 
 Esta separação permite testar as funções do módulo `Domain` independentemente das operações de entrada e saída.
 
-### 21. Integração das funcionalidades
+### 23. Integração das funcionalidades
 
 As funcionalidades desenvolvidas foram integradas no módulo `Main`.
 
@@ -644,8 +664,8 @@ Foram acrescentados 4 testes para verificar o comportamento do sistema perante o
 
 - `testeAdocaoAnimalJaAdotado`: verifica se as listas permanecem inalteradas quando se tenta adotar um animal que já foi adotado.
 - `testeAdocaoIdInvalido`: verifica se as listas permanecem inalteradas quando se tenta adotar um animal com um identificador inexistente.
-- `testeAdicionarAnimalInvalido`: verifica se a função devolve `Left (DadosInvalidos ...)` quando se tenta adicionar um animal com idade negativa.
-- `testeAdicionarAnimalIdDuplicado`: verifica se a função devolve `Left (IdDuplicado 1)` quando se tenta adicionar um animal com um identificador que já existe.
+- `testeAdicionarAnimalInvalido`: verifica se a função devolve `Nothing` quando se tenta adicionar um animal com idade negativa.
+- `testeAdicionarAnimalIdDuplicado`: verifica se a função devolve `Nothing` quando se tenta adicionar um animal com um identificador que já existe.
 
 Estes testes permitem verificar que o sistema rejeita operações inválidas sem alterar incorretamente os dados.
 
@@ -763,7 +783,6 @@ RESULTADO: TODOS OS TESTES PASSARAM!
 - **`where`**: para definir funções auxiliares.
 - **`let ... in`**: para definir valores locais.
 - **`Maybe`**: para representar a existência ou ausência de um resultado.
-- **`Either`**: para representar operações bem-sucedidas ou situações de erro.
 - **Polimorfismo**: para permitir que uma função seja utilizada com diferentes tipos de dados.
 - **Restrições de tipos (`Eq`)**: para permitir a comparação de valores na função `contarPor`.
 - **Imutabilidade**: as operações devolvem novos dados sem modificar os dados originais.

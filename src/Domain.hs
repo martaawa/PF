@@ -1,6 +1,7 @@
 module Domain where
 
 import Model hiding (IdDuplicado)
+import Data.List (find)
 
 animalExiste :: Int -> ListaDeAnimais -> Bool
 animalExiste _ [] = False
@@ -34,6 +35,13 @@ marcarComoAdotado procurado = map atualizar
         | idAnimal a == procurado = a { adotado = True }
         | otherwise               = a
 
+marcarComoDisponivel :: Int -> ListaDeAnimais -> ListaDeAnimais
+marcarComoDisponivel procurado = map atualizar
+  where
+    atualizar a
+        | idAnimal a == procurado = a { adotado = False }
+        | otherwise               = a
+
 obterAnimaisDisponiveis :: ListaDeAnimais -> ListaDeAnimais
 obterAnimaisDisponiveis = filter (not . adotado)
 
@@ -53,6 +61,49 @@ adicionarAdocoes procurado qtd
             ad { numeroAdocoes = numeroAdocoes ad + qtd }
         | otherwise = ad
 
+-- Gestão de adotantes
+
+validarAdotante :: Adotante -> Maybe Adotante
+validarAdotante ad = do
+    exigir (idAdotante ad > 0) "o ID tem de ser positivo"
+    exigir (not (null (nomeAdotante ad))) "o nome nao pode estar vazio"
+    exigir (length (telefone ad) == 9 && all isDigit (telefone ad))
+           "o telefone tem de ter 9 digitos"
+    exigir (numeroAdocoes ad >= 0) "o numero de adocoes nao pode ser negativo"
+    Just ad
+  where
+    isDigit c = c >= '0' && c <= '9'
+
+adicionarAdotante :: Adotante -> ListaDeAdotantes -> Maybe ListaDeAdotantes
+adicionarAdotante ad lista
+    | clienteExiste (idAdotante ad) lista = Nothing
+    | otherwise = do
+        valido <- validarAdotante ad
+        Just (lista ++ [valido])
+
+encontrarAdotante :: Int -> ListaDeAdotantes -> Maybe Adotante
+encontrarAdotante i = find ((== i) . idAdotante)
+
+removerAdotante :: Int -> ListaDeAdotantes -> Maybe ListaDeAdotantes
+removerAdotante i lista = do
+    ad <- encontrarAdotante i lista
+    exigir (numeroAdocoes ad == 0) "o adotante ja possui adocoes"
+    Just (filter ((/= i) . idAdotante) lista)
+
+atualizarAdotante :: Int -> (Adotante -> Adotante) -> ListaDeAdotantes -> Maybe ListaDeAdotantes
+atualizarAdotante i f lista = do
+    atual <- encontrarAdotante i lista
+    let novo = f atual
+    exigir (idAdotante novo == i) "o ID de um adotante nao pode ser alterado"
+    valido <- validarAdotante novo
+    Just (map (\ad -> if idAdotante ad == i then valido else ad) lista)
+
+atualizarNomeAdotante :: Int -> String -> ListaDeAdotantes -> Maybe ListaDeAdotantes
+atualizarNomeAdotante i n = atualizarAdotante i (\ad -> ad { nomeAdotante = n })
+
+atualizarTelefone :: Int -> String -> ListaDeAdotantes -> Maybe ListaDeAdotantes
+atualizarTelefone i t = atualizarAdotante i (\ad -> ad { telefone = t })
+
 realizarAdocao :: Int -> Int -> ListaDeAnimais -> ListaDeAdotantes -> ListaDeAdocoes -> (ListaDeAnimais, ListaDeAdotantes, ListaDeAdocoes)
 realizarAdocao animalId clienteId listaA listaAd listaAdoc
     | not (animalExiste animalId listaA)    = (listaA, listaAd, listaAdoc)
@@ -63,6 +114,42 @@ realizarAdocao animalId clienteId listaA listaAd listaAdoc
             novosAdotantes = adicionarAdocoes clienteId 1 listaAd
             novaAdocao     = Adocao animalId clienteId
         in (novosAnimais, novosAdotantes, novaAdocao : listaAdoc)
+
+-- Cancela uma adoção e repõe o estado anterior das três listas.
+
+cancelarAdocao :: Int -> Int -> ListaDeAnimais -> ListaDeAdotantes -> ListaDeAdocoes
+               -> Maybe (ListaDeAnimais, ListaDeAdotantes, ListaDeAdocoes)
+cancelarAdocao animalId clienteId listaA listaAd listaAdoc
+    | not (animalExiste animalId listaA) = Nothing
+    | not (clienteExiste clienteId listaAd) = Nothing
+    | not (estaAdotado animalId listaA) = Nothing
+    | not (adocaoExiste animalId clienteId listaAdoc) = Nothing
+    | otherwise = Just
+        ( marcarComoDisponivel animalId listaA
+        , removerAdocoes clienteId listaAd
+        , removerAdocao animalId clienteId listaAdoc
+        )
+
+adocaoExiste :: Int -> Int -> ListaDeAdocoes -> Bool
+adocaoExiste animalId clienteId = any corresponde
+  where
+    corresponde (Adocao a c) = a == animalId && c == clienteId
+
+removerAdocoes :: Int -> ListaDeAdotantes -> ListaDeAdotantes
+removerAdocoes clienteId = map diminuir
+  where
+    diminuir ad
+        | idAdotante ad == clienteId && numeroAdocoes ad > 0 =
+            ad { numeroAdocoes = numeroAdocoes ad - 1 }
+        | otherwise = ad
+
+removerAdocao :: Int -> Int -> ListaDeAdocoes -> ListaDeAdocoes
+removerAdocao animalId clienteId = removePrimeira
+  where
+    removePrimeira [] = []
+    removePrimeira (ad@(Adocao a c) : resto)
+        | a == animalId && c == clienteId = resto
+        | otherwise = ad : removePrimeira resto
 
 totalDeAdocoes :: ListaDeAdotantes -> Int
 totalDeAdocoes = foldr (\ad total -> numeroAdocoes ad + total) 0
@@ -109,17 +196,17 @@ mensagemErroAnimal (AnimalNaoEncontrado i)       = "Erro: nao existe nenhum anim
 mensagemErroAnimal (AnimalAdotadoNaoRemovivel i) = "Erro: o animal com ID" ++ show i ++" ja foi adotado e nao pode ser removido"
 mensagemErroAnimal (DadosInvalidos motivo)       = "Erro: dados invalidos (" ++ motivo ++ " )"
 
-encontrarAnimal :: Int -> ListaDeAnimais -> Either ErroAnimal Animal
+encontrarAnimal :: Int -> ListaDeAnimais -> Maybe Animal
 encontrarAnimal i lista =
     case filter ((== i) . idAnimal) lista of
-        (a:_) -> Right a
-        []    -> Left (AnimalNaoEncontrado i)
+        (a:_) -> Just a
+        []    -> Nothing
 
-exigir :: Bool -> String -> Either ErroAnimal ()
-exigir True  _      = Right ()
-exigir False motivo = Left (DadosInvalidos motivo)
+exigir :: Bool -> String -> Maybe ()
+exigir True  _ = Just ()
+exigir False _ = Nothing
 
-validarAnimal :: Animal -> Either ErroAnimal Animal
+validarAnimal :: Animal -> Maybe Animal
 validarAnimal a = do
     exigir (idAnimal a > 0) "o ID tem de ser positivo"
     exigir (not (null (nome a))) "o nome nao pode estar vazio"
@@ -131,23 +218,23 @@ proximoIdAnimal :: ListaDeAnimais -> Int
 proximoIdAnimal = (+ 1) . foldr (max . idAnimal) 0
 
 
-adicionarAnimal :: Animal -> ListaDeAnimais -> Either ErroAnimal ListaDeAnimais
+adicionarAnimal :: Animal -> ListaDeAnimais -> Maybe ListaDeAnimais
 adicionarAnimal a lista
-    | animalExiste (idAnimal a) lista = Left (IdDuplicado (idAnimal a))
+    | animalExiste (idAnimal a) lista = Nothing
     | otherwise = do
         valido <- validarAnimal a
         return (lista ++ [valido])
 
 
-removerAnimal :: Int -> ListaDeAnimais -> Either ErroAnimal ListaDeAnimais
+removerAnimal :: Int -> ListaDeAnimais -> Maybe ListaDeAnimais
 removerAnimal i lista = do
     a <- encontrarAnimal i lista
     if adotado a
-        then Left (AnimalAdotadoNaoRemovivel i)
-        else Right (filter ((/= i) . idAnimal) lista)
+        then Nothing
+        else Just (filter ((/= i) . idAnimal) lista)
 
 
-atualizarAnimal :: Int -> (Animal -> Animal) -> ListaDeAnimais -> Either ErroAnimal ListaDeAnimais
+atualizarAnimal :: Int -> (Animal -> Animal) -> ListaDeAnimais -> Maybe ListaDeAnimais
 atualizarAnimal i f lista = do
     atual <- encontrarAnimal i lista
     let novo = f atual
@@ -156,13 +243,13 @@ atualizarAnimal i f lista = do
     return (map (\a -> if idAnimal a == i then novo else a) lista)
 
 
-atualizarNome :: Int -> String -> ListaDeAnimais -> Either ErroAnimal ListaDeAnimais
+atualizarNome :: Int -> String -> ListaDeAnimais -> Maybe ListaDeAnimais
 atualizarNome i n = atualizarAnimal i (\a -> a { nome = n })
 
-atualizarIdade :: Int -> Int -> ListaDeAnimais -> Either ErroAnimal ListaDeAnimais
+atualizarIdade :: Int -> Int -> ListaDeAnimais -> Maybe ListaDeAnimais
 atualizarIdade i x = atualizarAnimal i (\a -> a { idade = x })
 
-atualizarPorte :: Int -> Porte -> ListaDeAnimais -> Either ErroAnimal ListaDeAnimais
+atualizarPorte :: Int -> Porte -> ListaDeAnimais -> Maybe ListaDeAnimais
 atualizarPorte i p = atualizarAnimal i (\a -> a { porte = p })
 
 

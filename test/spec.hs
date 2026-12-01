@@ -224,13 +224,13 @@ testeAdocaoIdInvalido =
 testeAdicionarAnimalInvalido :: Bool
 testeAdicionarAnimalInvalido =
     adicionarAnimal animalInvalido animaisIniciais
-    == Left (DadosInvalidos "a idade nao pode ser negativa")
+    == Nothing
 
 
 testeAdicionarAnimalIdDuplicado :: Bool
 testeAdicionarAnimalIdDuplicado =
     adicionarAnimal animalDuplicado animaisIniciais
-    == Left (IdDuplicado 1)
+    == Nothing
   where
     animalDuplicado = Animal 1 Cao Macho "Rex" Grande 3 False
 
