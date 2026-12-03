@@ -183,34 +183,37 @@ procurarPorCaracteristicas e s p i =
     procurarPorIdade i
 
 
-data ErroAnimal
-    = IdDuplicado Int
-    | AnimalNaoEncontrado Int
-    | AnimalAdotadoNaoRemovivel Int
-    | DadosInvalidos String
-    deriving (Show,Eq)
+mensagemErro :: ErroDominio -> String
+mensagemErro AnimalInexistente   = "Erro: o animal nao existe"
+mensagemErro AdotanteInexistente = "Erro: o adotante nao existe"
+mensagemErro AnimalJaAdotado     = "Erro: o animal ja foi adotado"
+mensagemErro IdDuplicado         = "Erro: ja existe um registo com esse ID"
+mensagemErro IdInvalido          = "Erro: o ID tem de ser positivo"
+mensagemErro IdadeInvalida       = "Erro: a idade nao pode ser negativa"
+mensagemErro NomeVazio           = "Erro: o nome nao pode estar vazio"
+mensagemErro TelefoneInvalido    = "Erro: o telefone tem de ter 9 digitos"
+mensagemErro EstadoInicialInvalido = "Erro: o estado inicial e invalido"
+mensagemErro IdAlterado          = "Erro: o ID nao pode ser alterado"
 
-mensagemErroAnimal :: ErroAnimal -> String
-mensagemErroAnimal (IdDuplicado i)               = "Erro: Ja existe um animal com este ID" ++ show i
-mensagemErroAnimal (AnimalNaoEncontrado i)       = "Erro: nao existe nenhum animal com ID" ++ show i
-mensagemErroAnimal (AnimalAdotadoNaoRemovivel i) = "Erro: o animal com ID" ++ show i ++" ja foi adotado e nao pode ser removido"
-mensagemErroAnimal (DadosInvalidos motivo)       = "Erro: dados invalidos (" ++ motivo ++ " )"
-
-encontrarAnimal :: Int -> ListaDeAnimais -> Maybe Animal
+encontrarAnimal :: Int -> ListaDeAnimais -> Either ErroDominio Animal
 encontrarAnimal i lista =
     case filter ((== i) . idAnimal) lista of
-        (a:_) -> Just a
-        []    -> Nothing
+        (a:_) -> Right a
+        []    -> Left AnimalInexistente
 
 exigir :: Bool -> String -> Maybe ()
 exigir True  _ = Just ()
 exigir False _ = Nothing
 
-validarAnimal :: Animal -> Maybe Animal
+exigirE :: Bool -> ErroDominio -> Either ErroDominio ()
+exigirE True  _    = Right ()
+exigirE False erro = Left erro
+
+validarAnimal :: Animal -> Either ErroDominio Animal
 validarAnimal a = do
-    exigir (idAnimal a > 0) "o ID tem de ser positivo"
-    exigir (not (null (nome a))) "o nome nao pode estar vazio"
-    exigir (idade a >= 0) "a idade nao pode ser negativa"
+    exigirE (idAnimal a > 0)      IdInvalido
+    exigirE (not (null (nome a))) NomeInvalido
+    exigirE (idade a >= 0)        IdadeInvalida
     return a
 
 
@@ -218,38 +221,38 @@ proximoIdAnimal :: ListaDeAnimais -> Int
 proximoIdAnimal = (+ 1) . foldr (max . idAnimal) 0
 
 
-adicionarAnimal :: Animal -> ListaDeAnimais -> Maybe ListaDeAnimais
+adicionarAnimal :: Animal -> ListaDeAnimais -> Either ErroDominio ListaDeAnimais
 adicionarAnimal a lista
-    | animalExiste (idAnimal a) lista = Nothing
+    | animalExiste (idAnimal a) lista = Left IdDuplicado
     | otherwise = do
         valido <- validarAnimal a
         return (lista ++ [valido])
 
 
-removerAnimal :: Int -> ListaDeAnimais -> Maybe ListaDeAnimais
+removerAnimal :: Int -> ListaDeAnimais -> Either ErroDominio ListaDeAnimais
 removerAnimal i lista = do
     a <- encontrarAnimal i lista
     if adotado a
-        then Nothing
-        else Just (filter ((/= i) . idAnimal) lista)
+        then Left AnimalJaAdotado
+        else Right (filter ((/= i) . idAnimal) lista)
 
 
-atualizarAnimal :: Int -> (Animal -> Animal) -> ListaDeAnimais -> Maybe ListaDeAnimais
+atualizarAnimal :: Int -> (Animal -> Animal) -> ListaDeAnimais -> Either ErroDominio ListaDeAnimais
 atualizarAnimal i f lista = do
     atual <- encontrarAnimal i lista
     let novo = f atual
-    exigir (idAnimal novo == i) "o ID de um animal nao pode ser alterado"
+    exigirE (idAnimal novo == i) IdAlterado
     _ <- validarAnimal novo
     return (map (\a -> if idAnimal a == i then novo else a) lista)
 
 
-atualizarNome :: Int -> String -> ListaDeAnimais -> Maybe ListaDeAnimais
+atualizarNome :: Int -> String -> ListaDeAnimais -> Either ErroDominio ListaDeAnimais
 atualizarNome i n = atualizarAnimal i (\a -> a { nome = n })
 
-atualizarIdade :: Int -> Int -> ListaDeAnimais -> Maybe ListaDeAnimais
+atualizarIdade :: Int -> Int -> ListaDeAnimais -> Either ErroDominio ListaDeAnimais
 atualizarIdade i x = atualizarAnimal i (\a -> a { idade = x })
 
-atualizarPorte :: Int -> Porte -> ListaDeAnimais -> Maybe ListaDeAnimais
+atualizarPorte :: Int -> Porte -> ListaDeAnimais -> Either ErroDominio ListaDeAnimais
 atualizarPorte i p = atualizarAnimal i (\a -> a { porte = p })
 
 

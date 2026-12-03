@@ -1,6 +1,6 @@
 module Main where
 
-import Model hiding (IdDuplicado)
+import Model
 import Dados
 import Domain
 import System.Exit (exitFailure)
@@ -224,13 +224,13 @@ testeAdocaoIdInvalido =
 testeAdicionarAnimalInvalido :: Bool
 testeAdicionarAnimalInvalido =
     adicionarAnimal animalInvalido animaisIniciais
-    == Nothing
+    == Left IdadeInvalida
 
 
 testeAdicionarAnimalIdDuplicado :: Bool
 testeAdicionarAnimalIdDuplicado =
     adicionarAnimal animalDuplicado animaisIniciais
-    == Nothing
+    == Left IdDuplicado
   where
     animalDuplicado = Animal 1 Cao Macho "Rex" Grande 3 False
 
@@ -288,6 +288,130 @@ testesErros =
     testeAdocaoIdInvalido &&
     testeAdicionarAnimalInvalido &&
     testeAdicionarAnimalIdDuplicado
+
+
+-- Testes de gestao de animais (adicionar, remover, atualizar)
+
+correuBem :: (b -> Bool) -> Either ErroDominio b -> Bool
+correuBem = either (const False)
+
+testeAdicionarAnimalValido :: Bool
+testeAdicionarAnimalValido =
+    correuBem (\l -> length l == 11 && animalExiste 11 l)
+              (adicionarAnimal animalNovo animaisIniciais)
+
+testeAdicionarListaVazia :: Bool
+testeAdicionarListaVazia =
+    adicionarAnimal animalNovo [] == Right [animalNovo]
+
+testeAdicionarNomeVazio :: Bool
+testeAdicionarNomeVazio =
+    adicionarAnimal animalNovo { nome = "" } animaisIniciais == Left NomeVazio
+
+testeAdicionarIdInvalido :: Bool
+testeAdicionarIdInvalido =
+    adicionarAnimal animalNovo { idAnimal = 0 } animaisIniciais == Left IdInvalido
+
+testeProximoId :: Bool
+testeProximoId =
+    proximoIdAnimal animaisIniciais == 11 &&
+    proximoIdAnimal [] == 1
+
+testeRemoverAnimal :: Bool
+testeRemoverAnimal =
+    correuBem (\l -> length l == 9 && not (animalExiste 1 l))
+              (removerAnimal 1 animaisIniciais)
+
+testeRemoverUnicoAnimal :: Bool
+testeRemoverUnicoAnimal =
+    removerAnimal 11 [animalNovo] == Right []
+
+testeRemoverAnimalAdotado :: Bool
+testeRemoverAnimalAdotado =
+    removerAnimal 2 animaisIniciais == Left AnimalJaAdotado
+
+testeRemoverAnimalInexistente :: Bool
+testeRemoverAnimalInexistente =
+    removerAnimal 99 animaisIniciais == Left AnimalInexistente &&
+    removerAnimal 1 [] == Left AnimalInexistente
+
+testeAtualizarIdade :: Bool
+testeAtualizarIdade =
+    correuBem (any (\a -> idAnimal a == 3 && idade a == 3))
+              (atualizarIdade 3 3 animaisIniciais)
+
+testeAtualizarPorte :: Bool
+testeAtualizarPorte =
+    correuBem (any (\a -> idAnimal a == 8 && porte a == Grande))
+              (atualizarPorte 8 Grande animaisIniciais)
+
+testeAtualizarIdadeInvalida :: Bool
+testeAtualizarIdadeInvalida =
+    atualizarIdade 3 (-2) animaisIniciais == Left IdadeInvalida
+
+testeAtualizarAnimalInexistente :: Bool
+testeAtualizarAnimalInexistente =
+    atualizarNome 99 "Rex" animaisIniciais == Left AnimalInexistente
+
+testeAtualizarIdAlterado :: Bool
+testeAtualizarIdAlterado =
+    atualizarAnimal 3 (\a -> a { idAnimal = 50 }) animaisIniciais == Left IdAlterado
+
+
+-- Testes de composicao e estatisticas
+
+testeNomesDisponiveis :: Bool
+testeNomesDisponiveis =
+    nomesDisponiveis animaisIniciais
+    == ["Jack", "Max", "Donatello", "Pipoca", "Fifi", "Patuda"]
+
+testeNomesAdotadosPor :: Bool
+testeNomesAdotadosPor =
+    nomesAdotadosPor 3 adocoesIniciais animaisIniciais == ["Pompom", "Miona"] &&
+    nomesAdotadosPor 2 adocoesIniciais animaisIniciais == []
+
+testeContarPor :: Bool
+testeContarPor =
+    lookup Cao (contarPorEspecie animaisIniciais) == Just 4 &&
+    lookup Pequeno (contarPorPorte animaisIniciais) == Just 5 &&
+    lookup Femea (contarPorSexo animaisIniciais) == Just 5 &&
+    contarPorEspecie [] == []
+
+testeAdotanteComMaisAdocoes :: Bool
+testeAdotanteComMaisAdocoes =
+    fmap nomeAdotante (adotanteComMaisAdocoes adotantesIniciais adocoesIniciais)
+        == Just "Mariana" &&
+    adotanteComMaisAdocoes [] adocoesIniciais == Nothing
+
+
+-- Agrupamento dos testes de gestao de animais
+
+testesGestaoAnimais :: Bool
+testesGestaoAnimais =
+    testeAdicionarAnimalValido &&
+    testeAdicionarListaVazia &&
+    testeAdicionarNomeVazio &&
+    testeAdicionarIdInvalido &&
+    testeProximoId &&
+    testeRemoverAnimal &&
+    testeRemoverUnicoAnimal &&
+    testeRemoverAnimalAdotado &&
+    testeRemoverAnimalInexistente &&
+    testeAtualizarIdade &&
+    testeAtualizarPorte &&
+    testeAtualizarIdadeInvalida &&
+    testeAtualizarAnimalInexistente &&
+    testeAtualizarIdAlterado
+
+
+-- Agrupamento dos testes de composicao e estatisticas
+
+testesEstatisticas :: Bool
+testesEstatisticas =
+    testeNomesDisponiveis &&
+    testeNomesAdotadosPor &&
+    testeContarPor &&
+    testeAdotanteComMaisAdocoes
 
 
 -- Execucao dos testes
@@ -348,6 +472,31 @@ main = do
     putStrLn $ "Adocao com ID invalido: " ++ show testeAdocaoIdInvalido
     putStrLn $ "Adicionar animal invalido: " ++ show testeAdicionarAnimalInvalido
     putStrLn $ "Adicionar animal com ID duplicado: " ++ show testeAdicionarAnimalIdDuplicado
+    putStrLn ""
+    putStrLn "----- Gestao de Animais -----"
+
+    putStrLn $ "Adicionar animal valido: " ++ show testeAdicionarAnimalValido
+    putStrLn $ "Adicionar a lista vazia: " ++ show testeAdicionarListaVazia
+    putStrLn $ "Adicionar com nome vazio: " ++ show testeAdicionarNomeVazio
+    putStrLn $ "Adicionar com ID invalido: " ++ show testeAdicionarIdInvalido
+    putStrLn $ "Proximo ID livre: " ++ show testeProximoId
+    putStrLn $ "Remover animal: " ++ show testeRemoverAnimal
+    putStrLn $ "Remover o unico animal: " ++ show testeRemoverUnicoAnimal
+    putStrLn $ "Remover animal adotado: " ++ show testeRemoverAnimalAdotado
+    putStrLn $ "Remover animal inexistente: " ++ show testeRemoverAnimalInexistente
+    putStrLn $ "Atualizar idade: " ++ show testeAtualizarIdade
+    putStrLn $ "Atualizar porte: " ++ show testeAtualizarPorte
+    putStrLn $ "Atualizar com idade invalida: " ++ show testeAtualizarIdadeInvalida
+    putStrLn $ "Atualizar animal inexistente: " ++ show testeAtualizarAnimalInexistente
+    putStrLn $ "Atualizar alterando o ID: " ++ show testeAtualizarIdAlterado
+
+    putStrLn ""
+    putStrLn "----- Composicao e Estatisticas -----"
+
+    putStrLn $ "Nomes disponiveis: " ++ show testeNomesDisponiveis
+    putStrLn $ "Nomes adotados por cliente: " ++ show testeNomesAdotadosPor
+    putStrLn $ "Contagens por especie/porte/sexo: " ++ show testeContarPor
+    putStrLn $ "Adotante com mais adocoes: " ++ show testeAdotanteComMaisAdocoes
 
     putStrLn "========================================"
 
@@ -357,6 +506,8 @@ main = do
        testesPesquisa &&
        testesDisponibilidade &&
        testesFolds &&
+       testesGestaoAnimais &&
+       testesEstatisticas &&
        testesErros
         then putStrLn "  RESULTADO: TODOS OS TESTES PASSARAM!  "
         else do
