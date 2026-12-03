@@ -1,6 +1,8 @@
 # PF
 🐾 SISTEMA DE GESTÃO DE ANIMAIS DOMÉSTICOS PARA ADOÇÃO 🐾
 
+<img width="2048" height="2048" alt="image" src="https://github.com/user-attachments/assets/668861ef-a58e-4b15-9c0b-fb72d251e2bf" />
+
 ## Sobre o projeto
 
 Este projeto foi desenvolvido para a **Unidade Curricular de Programação Funcional**, da Licenciatura em Engenharia Informática da Universidade de Trás-os-Montes e Alto Douro (UTAD).
