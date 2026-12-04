@@ -49,7 +49,32 @@ main = do
     putStrLn "7. Estatísticas com Folds:"
     mostrarFolds novosAnimais novosAdotantes
 
+    putStrLn "8. Registo, adoção e cancelamento:"
+    mostrarCicloAdocao novosAnimais novosAdotantes novasAdocoes
+
     putStrLn "=================================================="
+
+mostrarCicloAdocao :: ListaDeAnimais -> ListaDeAdotantes -> ListaDeAdocoes -> IO ()
+mostrarCicloAdocao animais adotantes adocoes =
+    case (adicionarAnimal animalNovo animais, adicionarAdotante adotanteNovo adotantes) of
+        (Left erro, _) -> putStrLn (mensagemErro erro)
+        (_, Nothing) -> putStrLn "Não foi possível registar o adotante."
+        (Right registados, Just clientes) -> do
+            let animalId = idAnimal animalNovo
+                clienteId = idAdotante adotanteNovo
+                (adotados, clientesAtualizados, historico) =
+                    realizarAdocao animalId clienteId registados clientes adocoes
+            putStrLn ("Animais adotados por " ++ nomeAdotante adotanteNovo ++ ":")
+            print (nomesAdotadosPor clienteId historico adotados)
+            putStrLn "Total de adoções após o registo:"
+            print (totalDeAdocoes clientesAtualizados)
+            case cancelarAdocao animalId clienteId adotados clientesAtualizados historico of
+                Nothing -> putStrLn "Não foi possível cancelar a adoção."
+                Just (disponiveis, clientesFinais, _) -> do
+                    putStrLn "Animais disponíveis após o cancelamento:"
+                    print (nomesDisponiveis disponiveis)
+                    putStrLn "Total de adoções após o cancelamento:"
+                    print (totalDeAdocoes clientesFinais)
 
 
 -- Pesquisa e filtragem de animais

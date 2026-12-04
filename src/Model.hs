@@ -39,7 +39,7 @@ data Adocao = Adocao {
 
 type ListaDeAdocoes = [Adocao]
 
-data ErroDominio = AnimalInexistente | AdontanteInexistente | AnimalJaAdotado | IdDuplicado | IdInvalido | IdadeInvalida | NomeVazio | TelefoneInvalido | EstadoInicialInvalido | IdAlterado
+data ErroDominio = AnimalInexistente | AdotanteInexistente | AnimalJaAdotado | IdDuplicado | IdInvalido | IdadeInvalida | NomeVazio | TelefoneInvalido | EstadoInicialInvalido | IdAlterado
     deriving (Show, Eq) 
 
 type Estado = (ListaDeAnimais, ListaDeAdotantes, ListaDeAdocoes)

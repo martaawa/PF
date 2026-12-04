@@ -1,6 +1,7 @@
 module Domain where
 
-import Model hiding (IdDuplicado)
+import Model
+import Data.Char (isDigit)
 import Data.List (find)
 
 animalExiste :: Int -> ListaDeAnimais -> Bool
@@ -212,7 +213,7 @@ exigirE False erro = Left erro
 validarAnimal :: Animal -> Either ErroDominio Animal
 validarAnimal a = do
     exigirE (idAnimal a > 0)      IdInvalido
-    exigirE (not (null (nome a))) NomeInvalido
+    exigirE (not (null (nome a))) NomeVazio
     exigirE (idade a >= 0)        IdadeInvalida
     return a
 

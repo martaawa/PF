@@ -29,7 +29,7 @@ Nesta segunda etapa, o objetivo consiste em desenvolver e melhorar a lógica fun
 - Utilização de funções de ordem superior (`map`, `filter`, `foldr` e `foldl`).
 - Implementação de estatísticas de animais e adoções.
 - Implementação de pipelines de transformação de dados.
-- Utilização do tipo `Maybe` para representar operações que podem falhar.
+- Utilização de `Maybe` para resultados opcionais e de `Either` para identificar a causa de um erro.
 - Tratamento de situações de erro.
 - Organização dos módulos e separação da lógica funcional do `IO`.
 - Integração das funcionalidades desenvolvidas.
@@ -47,7 +47,7 @@ Nesta segunda etapa, o objetivo consiste em desenvolver e melhorar a lógica fun
 
 ```text
 PF/
-├── PF.cabal
+├── projeto.cabal
 ├── cabal.project
 ├── .gitignore
 ├── README.md
@@ -58,14 +58,14 @@ PF/
 ├── app/
 │   └── Main.hs
 └── test/
-    └── Spec.hs
+    └── spec.hs
 ```
 
 - **Model.hs**: contém os tipos de dados utilizados no sistema, nomeadamente `Animal`, `Adotante`, `Adocao`, `Especie`, `Sexo` e `Porte`.
 - **Dados.hs**: contém as listas iniciais de animais, adotantes e adoções, bem como dados adicionais para testar as funcionalidades.
 - **Domain.hs**: contém as funções responsáveis pela lógica funcional do sistema, incluindo pesquisas, filtragem, disponibilidade, gestão de animais, adoções, estatísticas e tratamento de erros.
 - **Main.hs**: permite experimentar o sistema no terminal e apresentar os resultados das funcionalidades desenvolvidas.
-- **Spec.hs**: contém os testes das funcionalidades implementadas, incluindo casos normais, casos limite, situações de erro e testes de integração.
+- **spec.hs**: contém os testes das funcionalidades implementadas, incluindo casos normais, casos limite, situações de erro e testes de integração.
 
 Esta organização permite separar os tipos de dados, os dados iniciais, a lógica funcional, as operações de entrada e saída e os testes.
 
@@ -236,7 +236,7 @@ Antes de adicionar o animal, verifica se:
 
 A função `proximoIdAnimal` permite calcular um novo identificador, utilizando `foldr` para encontrar o maior ID existente e somando uma unidade.
 
-A função `adicionarAnimal` utiliza o tipo `Maybe`: devolve `Just` com a nova lista quando a operação é válida e `Nothing` quando existe um identificador repetido ou dados inválidos.
+A função `adicionarAnimal` devolve `Right` com a nova lista quando a operação é válida ou `Left` com o erro correspondente.
 
 A lista original não é alterada: quando a operação é válida, a função devolve uma nova lista com o animal acrescentado.
 
@@ -452,19 +452,7 @@ A utilização de pipelines permite combinar operações simples para realizar o
 
 ### 18. Tratamento de erros
 
-Foi definido o tipo `ErroAnimal` para representar diferentes situações de erro:
-
-- `IdDuplicado`: tentativa de utilizar um identificador que já existe.
-- `AnimalNaoEncontrado`: tentativa de procurar um animal inexistente.
-- `AnimalAdotadoNaoRemovivel`: tentativa de remover um animal que já foi adotado.
-- `DadosInvalidos`: tentativa de utilizar dados inválidos.
-
-Foi também definida a função `mensagemErroAnimal`, que transforma os erros em mensagens compreensíveis.
-
-As funções de gestão de animais que podem apresentar erros utilizam o tipo `Maybe`.
-
-- `Nothing`: representa uma situação de erro ou a ausência do elemento procurado.
-- `Just`: representa uma operação bem-sucedida e contém o resultado.
+Na gestão de animais, usamos `Either ErroDominio`: `Right` contém o resultado e `Left` identifica a causa da falha. Por exemplo, procurar um ID inexistente devolve `Left AnimalInexistente`; tentar remover um animal adotado devolve `Left AnimalJaAdotado`. A função `mensagemErro` traduz estes valores em texto para apresentação.
 
 A função `validarAnimal` verifica se o identificador é positivo, se o nome não está vazio e se a idade não é negativa.
 
@@ -478,7 +466,7 @@ Foram implementadas funções para remover e atualizar os dados dos animais:
 - `atualizarIdade`: altera a idade de um animal.
 - `atualizarPorte`: altera o porte de um animal.
 
-As funções de atualização verificam se o animal existe e se os novos dados são válidos. Quando uma operação não pode ser realizada, devolvem `Nothing`.
+As funções de atualização verificam se o animal existe e se os novos dados são válidos. Quando a atualização falha, devolvem `Left` com o erro.
 
 O identificador do animal não pode ser alterado através da função `atualizarAnimal`.
 
@@ -529,6 +517,7 @@ O programa apresenta:
 5. A pesquisa e filtragem de animais.
 6. A verificação da disponibilidade dos animais.
 7. As estatísticas calculadas através de folds.
+8. O registo de Simba e de Carlos, a adoção e o respetivo cancelamento. O total de adoções passa de 5 para 6 e volta a 5; Simba fica novamente disponível.
 
 Após a realização de uma adoção, as listas atualizadas são utilizadas nas restantes funcionalidades.
 
@@ -559,7 +548,7 @@ O programa apresenta os dados iniciais, realiza uma adoção de exemplo e aprese
 Também podemos utilizar o GHCi para experimentar individualmente as funções do projeto.
 
 ```bash
-cabal repl
+cabal repl lib:PF
 ```
 
 Por exemplo:
@@ -591,7 +580,7 @@ Nesta fase, as alterações não são guardadas em ficheiros. Quando executamos 
 
 ## Testes
 
-Os testes encontram-se no ficheiro `test/Spec.hs` e são executados através do Cabal.
+Os testes encontram-se no ficheiro `test/spec.hs` e são executados através do Cabal.
 
 Foram desenvolvidos testes para verificar o funcionamento individual das funções, incluindo casos normais, casos limite, situações de erro e o funcionamento conjunto das funcionalidades.
 
@@ -666,8 +655,8 @@ Foram acrescentados 4 testes para verificar o comportamento do sistema perante o
 
 - `testeAdocaoAnimalJaAdotado`: verifica se as listas permanecem inalteradas quando se tenta adotar um animal que já foi adotado.
 - `testeAdocaoIdInvalido`: verifica se as listas permanecem inalteradas quando se tenta adotar um animal com um identificador inexistente.
-- `testeAdicionarAnimalInvalido`: verifica se a função devolve `Nothing` quando se tenta adicionar um animal com idade negativa.
-- `testeAdicionarAnimalIdDuplicado`: verifica se a função devolve `Nothing` quando se tenta adicionar um animal com um identificador que já existe.
+- `testeAdicionarAnimalInvalido`: verifica se a função devolve `Left IdadeInvalida` quando se tenta adicionar um animal com idade negativa.
+- `testeAdicionarAnimalIdDuplicado`: verifica se a função devolve `Left IdDuplicado` quando se tenta adicionar um animal com um identificador que já existe.
 
 Estes testes permitem verificar que o sistema rejeita operações inválidas sem alterar incorretamente os dados.
 
@@ -685,6 +674,8 @@ A função `testeDisponibilidadeAposAdocao` verifica se, após uma adoção:
 
 - O animal deixa de estar disponível.
 - O número de animais disponíveis diminui.
+
+O teste `testeCicloAdocao` verifica ainda que Simba aparece na consulta das adoções de Carlos, deixa de estar disponível e que o contador aumenta. Ao cancelar, as três listas ficam iguais às do momento imediatamente anterior à adoção.
 
 Estes testes verificam a integração entre a gestão de adoções, a atualização dos dados e a disponibilidade dos animais.
 
@@ -745,16 +736,18 @@ Na pasta principal do projeto, executar:
 cabal test --test-show-details=direct
 ```
 
-O ficheiro `Spec.hs` apresenta atualmente **34 resultados de testes**, distribuídos pelos seguintes grupos:
+O ficheiro `spec.hs` apresenta atualmente **53 resultados de testes**, distribuídos pelos seguintes grupos:
 
 | Grupo | Número de resultados |
 |---|---:|
-| Model, Dados, Domain e realização de adoção | 3 |
+| Model, Dados, Domain e ciclo de adoção | 4 |
 | Pesquisa e filtragem | 10 |
 | Disponibilidade dos animais | 8 |
 | Folds | 9 |
 | Situações de erro | 4 |
-| **Total** | **34** |
+| Gestão de animais | 14 |
+| Composição e estatísticas | 4 |
+| **Total** | **53** |
 
 Cada resultado apresenta `True` quando a respetiva verificação é bem-sucedida ou `False` quando falha.
 

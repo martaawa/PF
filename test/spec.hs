@@ -416,6 +416,21 @@ testesEstatisticas =
 
 -- Execucao dos testes
 
+testeCicloAdocao :: Bool
+testeCicloAdocao =
+    case (adicionarAnimal animalNovo animaisIniciais, adicionarAdotante adotanteNovo adotantesIniciais) of
+        (Right animais, Just clientes) ->
+            let animalId = idAnimal animalNovo
+                clienteId = idAdotante adotanteNovo
+                (adotados, atualizados, historico) =
+                    realizarAdocao animalId clienteId animais clientes adocoesIniciais
+            in nomesAdotadosPor clienteId historico adotados == [nome animalNovo] &&
+               not (estaDisponivel animalId adotados) &&
+               totalDeAdocoes atualizados == totalDeAdocoes clientes + 1 &&
+               cancelarAdocao animalId clienteId adotados atualizados historico ==
+                   Just (animais, clientes, adocoesIniciais)
+        _ -> False
+
 main :: IO ()
 main = do
     putStrLn "========================================"
@@ -425,6 +440,7 @@ main = do
     putStrLn $ "Testes de Model / Dados: " ++ show testesModel
     putStrLn $ "Testes de Regras Domain: " ++ show testesDomain
     putStrLn $ "Teste Realizar Adocao: " ++ show testeRealizarAdocao
+    putStrLn $ "Registo, adocao e cancelamento: " ++ show testeCicloAdocao
 
     putStrLn ""
     putStrLn "----- Pesquisa e Filtragem -----"
@@ -503,6 +519,7 @@ main = do
     if testesModel &&
        testesDomain &&
        testeRealizarAdocao &&
+       testeCicloAdocao &&
        testesPesquisa &&
        testesDisponibilidade &&
        testesFolds &&
