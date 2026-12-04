@@ -736,7 +736,9 @@ Na pasta principal do projeto, executar:
 cabal test --test-show-details=direct
 ```
 
-O ficheiro `spec.hs` apresenta atualmente **53 resultados de testes**, distribuídos pelos seguintes grupos:
+Os testes de gestão de adotantes e cancelamento incluem uma atualização válida de telefone (caso normal), o registo do primeiro adotante e a remoção do único adotante sem adoções (casos limite). Nos casos de erro, confirmam que um telefone inválido, um ID repetido, a remoção de um adotante com adoções e o cancelamento pelo adotante errado devolvem `Nothing`.
+
+O ficheiro `spec.hs` apresenta atualmente **60 resultados de testes**, distribuídos pelos seguintes grupos:
 
 | Grupo | Número de resultados |
 |---|---:|
@@ -747,7 +749,8 @@ O ficheiro `spec.hs` apresenta atualmente **53 resultados de testes**, distribu�
 | Situações de erro | 4 |
 | Gestão de animais | 14 |
 | Composição e estatísticas | 4 |
-| **Total** | **53** |
+| Gestão de adotantes e cancelamento | 7 |
+| **Total** | **60** |
 
 Cada resultado apresenta `True` quando a respetiva verificação é bem-sucedida ou `False` quando falha.
 

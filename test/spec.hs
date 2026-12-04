@@ -431,6 +431,21 @@ testeCicloAdocao =
                    Just (animais, clientes, adocoesIniciais)
         _ -> False
 
+casosAdotantesECancelamento :: [(String, Bool)]
+casosAdotantesECancelamento =
+    [ ("Normal: atualizar telefone", atualizarTelefone cliente "912000001" [adotanteNovo]
+          == Just [adotanteNovo { telefone = "912000001" }])
+    , ("Limite: registar o primeiro adotante", adicionarAdotante adotanteNovo [] == Just [adotanteNovo])
+    , ("Limite: remover o unico adotante sem adocoes", removerAdotante cliente [adotanteNovo] == Just [])
+    , ("Erro: telefone invalido", adicionarAdotante adotanteInvalido [] == Nothing)
+    , ("Erro: ID de adotante repetido", adicionarAdotante adotanteNovo [adotanteNovo] == Nothing)
+    , ("Erro: remover adotante com adocoes", removerAdotante 1 adotantesIniciais == Nothing)
+    , ("Erro: cancelar pelo adotante errado",
+          cancelarAdocao 2 3 animaisIniciais adotantesIniciais adocoesIniciais == Nothing)
+    ]
+  where
+    cliente = idAdotante adotanteNovo
+
 main :: IO ()
 main = do
     putStrLn "========================================"
@@ -441,6 +456,7 @@ main = do
     putStrLn $ "Testes de Regras Domain: " ++ show testesDomain
     putStrLn $ "Teste Realizar Adocao: " ++ show testeRealizarAdocao
     putStrLn $ "Registo, adocao e cancelamento: " ++ show testeCicloAdocao
+    mapM_ (\(descricao, passou) -> putStrLn (descricao ++ ": " ++ show passou)) casosAdotantesECancelamento
 
     putStrLn ""
     putStrLn "----- Pesquisa e Filtragem -----"
@@ -520,6 +536,7 @@ main = do
        testesDomain &&
        testeRealizarAdocao &&
        testeCicloAdocao &&
+       all snd casosAdotantesECancelamento &&
        testesPesquisa &&
        testesDisponibilidade &&
        testesFolds &&
