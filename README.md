@@ -7,7 +7,9 @@
 
 Este projeto foi desenvolvido para a **Unidade Curricular de Programação Funcional**, da Licenciatura em Engenharia Informática da Universidade de Trás-os-Montes e Alto Douro (UTAD).
 
-Estamos a criar um sistema em Haskell para consultar animais disponíveis para adoção, registar a relação entre adotantes e animais e gerir todo o histórico de adoções efetuadas.
+Estamos a desenvolver um sistema em Haskell para gerir animais disponíveis para adoção, registar adotantes, realizar e cancelar adoções, pesquisar animais por características e consultar estatísticas.
+
+O sistema permite também guardar e recuperar os dados através de ficheiros de texto, garantindo a persistência dos dados entre diferentes execuções da aplicação.
 
 ## Objetivos da 1.ª Fase
 
@@ -22,7 +24,7 @@ Nesta primeira etapa, o objetivo consistiu em modelar a estrutura de dados e imp
 
 ## Objetivos da 2.ª Fase
 
-Nesta segunda etapa, o objetivo consiste em desenvolver e melhorar a lógica funcional do sistema:
+Nesta segunda etapa, o objetivo consistiu em desenvolver e melhorar a lógica funcional do sistema:
 
 - Implementação de pesquisa e filtragem de animais por características.
 - Verificação da disponibilidade dos animais.
@@ -38,13 +40,25 @@ Nesta segunda etapa, o objetivo consiste em desenvolver e melhorar a lógica fun
 
 ## Objetivos da 3.ª Fase
 
-Nesta terceira etapa, o objetivo consiste em completar a aplicação e organizar a sua estrutura:
+Nesta terceira etapa, o objetivo consiste em completar a aplicação, organizar a sua estrutura e implementar a persistência dos dados:
 
 - Criação de uma aplicação completa, executável e fácil de demonstrar.
 - Separação da entrada e saída (`IO`) da lógica funcional.
 - Organização do código em módulos.
-- Integração das funcionalidades das fases anteriores numa demonstração única.
+- Integração das funcionalidades das fases anteriores.
 - Manutenção das funções puras no núcleo da aplicação.
+- Implementação da leitura e escrita de ficheiros.
+- Criação dos ficheiros de dados de animais, adotantes e adoções.
+- Implementação de parsing e serialização dos dados.
+- Conversão segura dos dados externos através de `readMaybe`.
+- Validação individual dos dados carregados.
+- Validação da consistência do estado completo da aplicação.
+- Tratamento de erros de leitura, escrita e parsing.
+- Identificação do ficheiro e da linha onde ocorreu um erro.
+- Integração da persistência na aplicação.
+- Criação de testes de validação, parsing e persistência.
+- Atualização da configuração do Cabal.
+- Atualização da documentação do projeto.
 
 Nesta fase, a aplicação, a apresentação dos resultados e a modularização do código são desenvolvidas separadamente da leitura e escrita de ficheiros, do parsing, da validação e do tratamento de erros.
 
@@ -66,20 +80,35 @@ PF/
 ├── src/
 │   ├── Model.hs
 │   ├── Domain.hs
-│   └── Dados.hs
+│   ├── Dados.hs
+│   ├── Aplicacao.hs
+│   ├── Apresentacao.hs
+│   ├── Parsing.hs
+│   └── Persistencia.hs
 ├── app/
 │   └── Main.hs
+├── data/
+│   ├── animais.txt
+│   ├── adotantes.txt
+│   └── adocoes.txt
 └── test/
     └── spec.hs
 ```
 
-- **Model.hs**: contém os tipos de dados utilizados no sistema, nomeadamente `Animal`, `Adotante`, `Adocao`, `Especie`, `Sexo` e `Porte`.
+- **Model.hs**: contém os tipos de dados utilizados no sistema, nomeadamente `Animal`, `Adotante`, `Adocao`, `Especie`, `Sexo`, `Porte`, `Estado` e `ErroDominio`.
 - **Dados.hs**: contém as listas iniciais de animais, adotantes e adoções, bem como dados adicionais para testar as funcionalidades.
-- **Domain.hs**: contém as funções responsáveis pela lógica funcional do sistema, incluindo pesquisas, filtragem, disponibilidade, gestão de animais, adoções, estatísticas e tratamento de erros.
-- **Main.hs**: permite experimentar o sistema no terminal e apresentar os resultados das funcionalidades desenvolvidas.
-- **spec.hs**: contém os testes das funcionalidades implementadas, incluindo casos normais, casos limite, situações de erro e testes de integração.
+- **Domain.hs**: contém as funções responsáveis pela lógica funcional do sistema, incluindo pesquisas, filtragem, disponibilidade, gestão de animais, adotantes, adoções, estatísticas, validação do estado completo e tratamento de erros.
+- **Aplicacao.hs**: organiza as operações da aplicação, recorrendo às funções puras do domínio.
+- **Apresentacao.hs**: contém as operações de entrada e saída, a apresentação dos resultados e a interação com o utilizador através do terminal.
+- **Parsing.hs**: contém as funções responsáveis pela conversão dos dados externos em estruturas Haskell e pela serialização dessas estruturas em texto.
+- **Persistencia.hs**: contém as funções responsáveis pela leitura e escrita dos ficheiros, carregamento e armazenamento do estado e tratamento de exceções de IO.
+- **Main.hs**: constitui o ponto de entrada da aplicação.
+- **spec.hs**: contém os testes das funcionalidades implementadas, incluindo casos normais, casos limite, situações de erro, testes de integração, validação, parsing e persistência.
+- **animais.txt**: contém os registos dos animais.
+- **adotantes.txt**: contém os registos dos adotantes.
+- **adocoes.txt**: contém os registos das adoções.
 
-Esta organização permite separar os tipos de dados, os dados iniciais, a lógica funcional, as operações de entrada e saída e os testes.
+Esta organização permite separar os tipos de dados, os dados iniciais, a lógica funcional, a apresentação, as operações de entrada e saída, a persistência e os testes.
 
 ## Dados dos animais
 
@@ -112,6 +141,8 @@ A lista inicial utilizada nos testes tem **10 animais**, dos quais 6 estão disp
 
 Também definimos `ListaDeAnimais` com `type`, para dar um nome mais simples ao tipo `[Animal]`.
 
+Na terceira fase, foi acrescentado `Read` aos tipos `Especie`, `Sexo` e `Porte`, permitindo converter os valores armazenados nos ficheiros através da função `readMaybe`.
+
 ## Dados dos adotantes
 
 Criámos o tipo `Adotante` com `data` e records.
@@ -126,6 +157,8 @@ Cada adotante tem:
 A lista inicial utilizada nos testes tem **3 adotantes**.
 
 Definimos também `ListaDeAdotantes` com `type`, para representar uma lista de adotantes.
+
+Os dados dos adotantes são validados antes de serem aceites pelo sistema.
 
 ## Dados de adoções
 
@@ -146,19 +179,28 @@ Com o tipo `Adocao`, mantemos o registo explícito de qual cliente adotou qual a
 
 Também foi definido o tipo `Estado`, que representa um tuplo constituído pelas listas de animais, adotantes e adoções.
 
+```haskell
+type Estado =
+    (ListaDeAnimais, ListaDeAdotantes, ListaDeAdocoes)
+```
+
+Este tipo permite carregar, validar, atualizar e guardar o estado completo da aplicação.
+
 ## Funcionalidades implementadas
 
 ### 1. Listar animais
 
-Os animais podem ser apresentados no terminal através da função `print`, no módulo `Main`.
+Os animais podem ser apresentados no terminal.
 
-A apresentação dos dados encontra-se separada da lógica funcional do sistema.
+A apresentação dos dados encontra-se separada da lógica funcional do sistema, sendo responsabilidade do módulo `Apresentacao`.
 
 ### 2. Listar adotantes
 
-Os adotantes registados podem ser apresentados no terminal através da função `print`.
+Os adotantes registados podem ser apresentados no terminal.
 
 A lista inicial de adotantes encontra-se definida no módulo `Dados`.
+
+Na terceira fase, os adotantes também podem ser carregados a partir do ficheiro `data/adotantes.txt`.
 
 ### 3. Procurar animais e clientes
 
@@ -180,7 +222,7 @@ A função `obterAnimaisDisponiveis` devolve uma lista com os animais que ainda 
 
 A função `obterAnimaisAdotados` devolve uma lista com os animais que já foram adotados, utilizando recursividade e guards.
 
-Os resultados destas funções são apresentados no terminal através do módulo `Main`.
+Os resultados destas funções podem ser apresentados no terminal através do módulo `Apresentacao`.
 
 ### 6. Atualizar o número de adoções
 
@@ -212,6 +254,8 @@ A função devolve o tuplo com as três listas atualizadas (`novosAnimais`, `nov
 
 Se a adoção for inválida, devolve as listas sem alterações.
 
+Na terceira fase, o novo estado pode ser guardado nos ficheiros de dados através do módulo `Persistencia`.
+
 ### 9. Calcular o total de adoções
 
 A função `totalDeAdocoes` soma o número de adoções de todos os adotantes da lista, utilizando a função de ordem superior `foldr`.
@@ -223,7 +267,9 @@ totalDeAdocoes = foldr (\ad total -> numeroAdocoes ad + total) 0
 
 O valor inicial do acumulador é zero e, para cada adotante, é acrescentado o respetivo número de adoções.
 
-Este total corresponde às adoções registadas nos contadores dos clientes. Para garantir a consistência dos dados, deverá corresponder ao número de registos de adoção existentes.
+Este total corresponde às adoções registadas nos contadores dos clientes.
+
+Na terceira fase, a função `validarEstado` verifica se os contadores individuais correspondem aos registos de adoção existentes.
 
 ### 10. Procurar animais por nome ou espécie
 
@@ -260,7 +306,7 @@ Utiliza recursividade, pattern matching e guards para percorrer os registos de a
 
 ### 13. Pesquisa e filtragem de animais por características
 
-Foram implementadas novas funções que permitem pesquisar animais de acordo com diferentes características:
+Foram implementadas funções que permitem pesquisar animais de acordo com diferentes características:
 
 - `procurarPorNome`: pesquisa animais pelo nome.
 - `procurarPorEspecie`: pesquisa animais pela espécie.
@@ -327,7 +373,7 @@ Foram também utilizadas as seguintes funções relacionadas com a disponibilida
 - `disponiveisDaEspecie`: devolve os animais disponíveis de determinada espécie.
 - `quantosDisponiveis`: calcula o número de animais disponíveis.
 
-A disponibilidade é atualizada após a realização de uma adoção.
+A disponibilidade é atualizada após a realização ou o cancelamento de uma adoção.
 
 ### 15. Utilização de folds (foldr e foldl)
 
@@ -464,9 +510,18 @@ A utilização de pipelines permite combinar operações simples para realizar o
 
 ### 18. Tratamento de erros
 
-Na gestão de animais, usamos `Either ErroDominio`: `Right` contém o resultado e `Left` identifica a causa da falha. Por exemplo, procurar um ID inexistente devolve `Left AnimalInexistente`; tentar remover um animal adotado devolve `Left AnimalJaAdotado`. A função `mensagemErro` traduz estes valores em texto para apresentação.
+Na gestão de animais, utilizamos `Either ErroDominio`.
+
+- `Right` contém o resultado de uma operação válida.
+- `Left` identifica a causa de uma falha.
+
+Por exemplo, procurar um ID inexistente devolve `Left AnimalInexistente`; tentar remover um animal adotado devolve `Left AnimalJaAdotado`.
+
+A função `mensagemErro` traduz estes valores em texto para apresentação.
 
 A função `validarAnimal` verifica se o identificador é positivo, se o nome não está vazio e se a idade não é negativa.
+
+Na terceira fase, o tipo `ErroDominio` foi atualizado para incluir erros relacionados com ficheiros, parsing e consistência dos dados.
 
 ### 19. Remover e atualizar animais
 
@@ -487,6 +542,7 @@ O identificador do animal não pode ser alterado através da função `atualizar
 Foram implementadas funções para validar e gerir os adotantes:
 
 - `validarAdotante`: verifica se o ID é positivo, se o nome não está vazio, se o telefone tem nove dígitos e se o número de adoções não é negativo.
+- `validarAdotanteE`: realiza a validação utilizando `Either`, permitindo identificar a causa do erro.
 - `adicionarAdotante`: adiciona um adotante, rejeitando IDs repetidos ou dados inválidos.
 - `encontrarAdotante`: procura um adotante pelo seu ID.
 - `removerAdotante`: remove um adotante que exista e ainda não tenha adoções.
@@ -494,58 +550,445 @@ Foram implementadas funções para validar e gerir os adotantes:
 - `atualizarNomeAdotante`: atualiza o nome de um adotante.
 - `atualizarTelefone`: atualiza o telefone, mantendo a validação dos dados.
 
-Estas funções utilizam `Maybe`, devolvendo `Nothing` quando a operação não é válida.
+As operações de gestão de adotantes utilizam `Maybe`, devolvendo `Nothing` quando a operação não é válida.
+
+A função `validarAdotanteE` permite obter informações mais detalhadas sobre os erros durante o parsing e a validação dos dados externos.
 
 ### 21. Realização e cancelamento de adoções
 
-A função `realizarAdocao` verifica se o animal e o adotante existem e se o animal está disponível. Quando a operação é válida, marca o animal como adotado, atualiza o contador do adotante e acrescenta um registo à lista de adoções.
+A função `realizarAdocao` verifica se o animal e o adotante existem e se o animal está disponível.
 
-A função `cancelarAdocao` desfaz uma adoção existente. Para isso, marca o animal como disponível, diminui o contador do adotante e remove o respetivo registo do histórico. Se a adoção não existir ou os dados forem inválidos, devolve `Nothing`.
+Quando a operação é válida, marca o animal como adotado, atualiza o contador do adotante e acrescenta um registo à lista de adoções.
+
+A função `cancelarAdocao` desfaz uma adoção existente. Para isso:
+
+- Marca o animal como disponível.
+- Diminui o contador do adotante.
+- Remove o respetivo registo da lista de adoções.
+
+Se a adoção não existir ou os dados forem inválidos, devolve `Nothing`.
+
+Na terceira fase, estas operações foram integradas com a persistência dos dados, permitindo guardar as alterações nos ficheiros.
 
 ### 22. Separação da lógica funcional do IO
 
-A lógica funcional encontra-se no módulo `Domain`, onde são utilizadas funções puras para consultar, filtrar, atualizar e transformar os dados.
+A lógica funcional encontra-se principalmente no módulo `Domain`, onde são utilizadas funções puras para consultar, filtrar, atualizar e transformar os dados.
 
-As operações de apresentação dos resultados encontram-se no módulo `Main`.
+O módulo `Parsing` também utiliza funções puras para converter e serializar os dados.
+
+As operações de apresentação dos resultados encontram-se no módulo `Apresentacao`.
+
+As operações de leitura e escrita de ficheiros encontram-se no módulo `Persistencia`.
 
 Foram criadas funções auxiliares para organizar a apresentação das funcionalidades:
 
 - `mostrarPesquisas`: apresenta os resultados das pesquisas e filtragens.
 - `mostrarDisponibilidade`: apresenta a disponibilidade dos animais.
-- `mostrarFolds`: apresenta os resultados das estatísticas calculadas com folds.
+- `mostrarEstatisticas`: apresenta os resultados das estatísticas.
 
-Esta separação permite testar as funções do módulo `Domain` independentemente das operações de entrada e saída.
+Esta separação permite testar as funções dos módulos `Domain` e `Parsing` independentemente das operações de entrada e saída.
 
 ### 23. Integração das funcionalidades
 
-As funcionalidades desenvolvidas foram integradas no módulo `Main`.
+As funcionalidades desenvolvidas nas fases anteriores foram integradas na aplicação através dos módulos `Aplicacao`, `Apresentacao` e `Main`.
 
-O programa apresenta:
+O sistema permite:
 
-1. Os animais inicialmente disponíveis.
-2. Os adotantes registados.
-3. A realização de uma adoção.
-4. Os animais adotados por determinado cliente.
-5. A pesquisa e filtragem de animais.
-6. A verificação da disponibilidade dos animais.
-7. As estatísticas calculadas através de folds.
-8. O registo de Simba e de Carlos, a adoção e o respetivo cancelamento. O total de adoções passa de 5 para 6 e volta a 5; Simba fica novamente disponível.
+1. Consultar os animais disponíveis.
+2. Consultar os adotantes registados.
+3. Realizar uma adoção.
+4. Cancelar uma adoção.
+5. Consultar os animais adotados por determinado cliente.
+6. Pesquisar e filtrar animais.
+7. Verificar a disponibilidade dos animais.
+8. Consultar as estatísticas calculadas através de folds.
+9. Carregar os dados dos ficheiros.
+10. Guardar as alterações efetuadas.
 
 Após a realização de uma adoção, as listas atualizadas são utilizadas nas restantes funcionalidades.
 
-Desta forma, as pesquisas, a disponibilidade e as estatísticas podem refletir as alterações efetuadas durante a execução do programa.
+Desta forma, as pesquisas, a disponibilidade e as estatísticas refletem as alterações efetuadas durante a execução do programa.
+
+### 24. Validação do estado completo
+
+Na terceira fase, foi implementada a função `validarEstado`, responsável por verificar a consistência das três listas que constituem o estado da aplicação.
+
+```haskell
+validarEstado :: Estado -> Either ErroDominio Estado
+```
+
+Esta função verifica:
+
+- Se os animais possuem dados válidos.
+- Se os adotantes possuem dados válidos.
+- Se existem identificadores de animais duplicados.
+- Se existem identificadores de adotantes duplicados.
+- Se todas as adoções referenciam animais existentes.
+- Se todas as adoções referenciam adotantes existentes.
+- Se existe mais do que uma adoção para o mesmo animal.
+- Se o estado de adoção dos animais corresponde aos registos existentes.
+- Se o número de adoções de cada adotante corresponde aos respetivos registos.
+
+Foram implementadas as seguintes funções auxiliares:
+
+| Função | Descrição |
+|---|---|
+| `semDuplicados` | Verifica se uma lista possui elementos repetidos. |
+| `validarListaAnimais` | Valida todos os animais da lista. |
+| `validarListaAdotantes` | Valida todos os adotantes da lista. |
+| `validarReferenciasAdocoes` | Verifica se os animais e adotantes das adoções existem. |
+| `validarEstadoAdocoes` | Verifica a correspondência entre o estado dos animais e as adoções. |
+| `validarContadoresAdocoes` | Verifica os contadores de adoções dos adotantes. |
+| `validarEstado` | Valida o estado completo da aplicação. |
+
+A função `semDuplicados` utiliza recursividade, pattern matching e guards.
+
+```haskell
+semDuplicados :: Eq a => [a] -> Bool
+semDuplicados [] = True
+semDuplicados (x:xs)
+    | x `elem` xs = False
+    | otherwise   = semDuplicados xs
+```
+
+A função é polimórfica, podendo ser utilizada com diferentes tipos de dados que permitam comparações através de `Eq`.
+
+Se o estado for válido, a função `validarEstado` devolve `Right` com o estado recebido.
+
+Caso exista alguma inconsistência, devolve `Left` com o erro correspondente.
+
+Um estado vazio também é considerado válido.
+
+### 25. Parsing dos dados
+
+Foi criado o módulo `Parsing.hs`, responsável pela conversão dos dados externos, armazenados como texto, em estruturas de dados utilizadas pela aplicação.
+
+O parsing permite interpretar os campos de cada linha dos ficheiros e construir os respetivos valores Haskell.
+
+Por exemplo, a linha:
+
+```text
+1;Cao;Macho;Jack;Medio;5;False
+```
+
+É convertida para:
+
+```haskell
+Animal 1 Cao Macho "Jack" Medio 5 False
+```
+
+Foi utilizada a função `readMaybe`, disponível no módulo `Text.Read`, para converter os valores de forma segura.
+
+Ao contrário de `read`, a função `readMaybe` devolve `Nothing` quando não consegue realizar a conversão, evitando exceções provocadas por valores inválidos.
+
+Foram implementadas as seguintes funções:
+
+| Função | Descrição |
+|---|---|
+| `separarCampos` | Separa os campos de uma linha através do carácter `;`. |
+| `parseAnimal` | Converte uma linha num valor do tipo `Animal`. |
+| `parseAdotante` | Converte uma linha num valor do tipo `Adotante`. |
+| `parseAdocao` | Converte uma linha num valor do tipo `Adocao`. |
+| `parseAnimais` | Converte o conteúdo do ficheiro numa lista de animais. |
+| `parseAdotantes` | Converte o conteúdo do ficheiro numa lista de adotantes. |
+| `parseAdocoes` | Converte o conteúdo do ficheiro numa lista de adoções. |
+| `parseEstado` | Converte e valida o estado completo da aplicação. |
+
+Por exemplo:
+
+```haskell
+parseAnimal "animais.txt" 1
+    "1;Cao;Macho;Jack;Medio;5;False"
+```
+
+Resultado:
+
+```haskell
+Right (Animal 1 Cao Macho "Jack" Medio 5 False)
+```
+
+Quando é encontrado um valor inválido:
+
+```haskell
+parseAnimal "animais.txt" 1
+    "1;Elefante;Macho;Jack;Medio;5;False"
+```
+
+Resultado:
+
+```haskell
+Left (ErroParsing "animais.txt" 1
+      "Valor invalido no campo especie")
+```
+
+O erro identifica:
+
+- O ficheiro onde ocorreu o problema.
+- O número da linha.
+- A descrição do erro.
+
+O módulo `Parsing` utiliza funções puras, mantendo a conversão dos dados separada das operações de leitura e escrita.
+
+### 26. Serialização dos dados
+
+A serialização consiste na operação inversa do parsing.
+
+Permite converter as estruturas Haskell em texto, para que possam ser armazenadas nos ficheiros.
+
+Foram implementadas as seguintes funções:
+
+- `serializarAnimal`
+- `serializarAdotante`
+- `serializarAdocao`
+- `serializarAnimais`
+- `serializarAdotantes`
+- `serializarAdocoes`
+- `serializarEstado`
+
+Por exemplo:
+
+```haskell
+serializarAnimal
+    (Animal 1 Cao Macho "Jack" Medio 5 False)
+```
+
+Resultado:
+
+```text
+1;Cao;Macho;Jack;Medio;5;False
+```
+
+A serialização permite guardar os dados num formato que pode ser novamente interpretado pelas funções de parsing.
+
+Foram também criados testes para verificar se os dados obtidos após serializar e realizar novamente o parsing são iguais aos dados originais.
+
+### 27. Leitura e escrita de ficheiros
+
+Foi criado o módulo `Persistencia.hs`, responsável pelas operações de entrada e saída relacionadas com os ficheiros.
+
+Este módulo permite:
+
+- Ler o conteúdo dos ficheiros.
+- Escrever dados nos ficheiros.
+- Criar a pasta de dados quando necessário.
+- Verificar a existência dos ficheiros.
+- Tratar erros de leitura e escrita.
+- Carregar o estado completo da aplicação.
+- Validar o estado antes de guardar os dados.
+- Verificar se os dados respeitam o formato dos ficheiros.
+
+As principais funções são:
+
+| Função | Descrição |
+|---|---|
+| `lerFicheiro` | Lê o conteúdo de um ficheiro. |
+| `escreverFicheiro` | Escreve conteúdo num ficheiro. |
+| `validarFormato` | Verifica se os dados podem ser representados corretamente nos ficheiros. |
+| `carregarEstado` | Carrega, converte e valida os dados dos três ficheiros. |
+| `guardarEstado` | Valida, serializa e guarda o estado completo. |
+
+A função `lerFicheiro` possui o seguinte tipo:
+
+```haskell
+lerFicheiro :: FilePath -> IO (Either ErroDominio String)
+```
+
+A função `escreverFicheiro` possui o seguinte tipo:
+
+```haskell
+escreverFicheiro :: FilePath -> String -> IO (Either ErroDominio ())
+```
+
+A utilização de `IO` permite realizar operações sobre os ficheiros, enquanto `Either` permite representar o sucesso ou a ocorrência de um erro.
+
+As exceções de entrada e saída são tratadas através de `try` e `IOException`.
+
+### 28. Ficheiros de dados
+
+Foi criada a pasta `data`, que contém os três ficheiros utilizados pela aplicação.
+
+```text
+data/
+├── animais.txt
+├── adotantes.txt
+└── adocoes.txt
+```
+
+Cada linha representa um registo e os campos são separados pelo carácter ponto e vírgula (`;`).
+
+#### animais.txt
+
+Cada linha contém os seguintes campos:
+
+```text
+IdAnimal;Especie;Sexo;Nome;Porte;Idade;Adotado
+```
+
+Exemplo:
+
+```text
+1;Cao;Macho;Jack;Medio;5;False
+2;Gato;Macho;Teco;Medio;13;True
+3;Cao;Macho;Max;Grande;2;False
+```
+
+#### adotantes.txt
+
+Cada linha contém os seguintes campos:
+
+```text
+IdAdotante;Nome;Telefone;NumeroAdocoes
+```
+
+Exemplo:
+
+```text
+1;Mariana;912345678;2
+2;Joaquim;923456789;0
+3;Ana;934567890;2
+```
+
+#### adocoes.txt
+
+Cada linha contém os seguintes campos:
+
+```text
+IdAnimal;IdAdotante
+```
+
+Exemplo:
+
+```text
+2;1
+10;1
+5;3
+6;3
+```
+
+Os cabeçalhos apresentados nesta documentação servem apenas para explicar o formato e não devem ser incluídos nos ficheiros.
+
+Os ficheiros podem estar vazios quando não existem registos.
+
+### 29. Carregamento do estado
+
+A função `carregarEstado` é responsável por recuperar os dados armazenados nos ficheiros.
+
+```haskell
+carregarEstado :: IO (Either ErroDominio Estado)
+```
+
+O carregamento é realizado através dos seguintes passos:
+
+1. Leitura do ficheiro `animais.txt`.
+2. Leitura do ficheiro `adotantes.txt`.
+3. Leitura do ficheiro `adocoes.txt`.
+4. Conversão dos dados através das funções de parsing.
+5. Validação individual dos registos.
+6. Validação da consistência do estado completo.
+7. Devolução do estado ou do erro correspondente.
+
+Se todos os dados forem válidos, a função devolve `Right` com o estado completo.
+
+Caso exista algum problema, devolve `Left` com o erro correspondente.
+
+Desta forma, a aplicação não aceita estados inválidos provenientes dos ficheiros.
+
+### 30. Armazenamento do estado
+
+A função `guardarEstado` é responsável por guardar o estado completo da aplicação.
+
+```haskell
+guardarEstado :: Estado -> IO (Either ErroDominio ())
+```
+
+Antes de guardar os dados, são realizadas as seguintes operações:
+
+1. Validação do estado completo.
+2. Validação do formato dos dados.
+3. Serialização das listas de animais, adotantes e adoções.
+4. Escrita dos dados nos respetivos ficheiros.
+
+A função `validarFormato` permite detetar valores que não podem ser representados corretamente no formato utilizado.
+
+Por exemplo, um nome que contenha o carácter `;` pode interferir com a separação dos campos.
+
+Caso o estado ou o formato sejam inválidos, a escrita não é iniciada.
+
+Quando a operação é bem-sucedida, a função devolve:
+
+```haskell
+Right ()
+```
+
+Quando ocorre um erro, devolve `Left` com a respetiva causa.
+
+### 31. Tratamento de erros de ficheiros e dados externos
+
+Na terceira fase, foram acrescentadas novas situações de erro ao tipo `ErroDominio`.
+
+| Erro | Descrição |
+|---|---|
+| `FicheiroInexistente` | O ficheiro indicado não existe. |
+| `ErroLeitura` | Ocorreu um erro durante a leitura de um ficheiro. |
+| `ErroEscrita` | Ocorreu um erro durante a escrita de um ficheiro. |
+| `ErroParsing` | Foi encontrado um registo inválido durante a conversão dos dados. |
+| `NumeroAdocoesInvalido` | O número de adoções é negativo. |
+| `AdocaoDuplicada` | Existe mais do que uma adoção para o mesmo animal. |
+| `EstadoAdocaoInvalido` | O estado de adoção de um animal não corresponde aos registos existentes. |
+| `ContadorAdocoesInconsistente` | O contador de um adotante não corresponde ao número de adoções registadas. |
+
+Foram mantidos os erros implementados nas fases anteriores:
+
+- `AnimalInexistente`
+- `AdotanteInexistente`
+- `AnimalJaAdotado`
+- `IdDuplicado`
+- `IdInvalido`
+- `IdadeInvalida`
+- `NomeVazio`
+- `TelefoneInvalido`
+- `EstadoInicialInvalido`
+- `IdAlterado`
+
+A função `mensagemErro` foi atualizada para apresentar mensagens correspondentes aos novos erros.
+
+```haskell
+mensagemErro :: ErroDominio -> String
+```
+
+A utilização de `Either` permite tratar as situações anómalas de forma consistente, evitando que os dados inválidos sejam aceites pelo sistema.
+
+### 32. Integração da persistência na aplicação
+
+A leitura e escrita dos ficheiros foram integradas na aplicação.
+
+Quando o programa é iniciado, os dados são carregados através da função `carregarEstado`.
+
+Se o carregamento for bem-sucedido, o estado obtido é utilizado pela aplicação.
+
+Caso exista algum problema, é apresentada uma mensagem de erro.
+
+Quando é realizada ou cancelada uma adoção através do menu, é calculado um novo estado através das funções do domínio.
+
+O novo estado é validado e guardado através da função `guardarEstado`.
+
+Se a escrita for bem-sucedida, a aplicação passa a utilizar o novo estado.
+
+Caso exista um erro, é apresentada a respetiva mensagem e mantém-se o estado anterior em memória.
+
+Esta integração permite que os dados sejam recuperados após reiniciar a aplicação, mantendo a lógica funcional separada das operações de entrada e saída.
 
 ## Como executar
 
-Nesta fase, a aplicação foi organizada em três partes simples:
+A aplicação encontra-se organizada nos seguintes módulos:
 
-- `Aplicacao.hs`: prepara os estados e os cenários da demonstração usando as funções puras.
-- `Apresentacao.hs`: mostra os resultados no terminal e contém o `IO`.
-- `Main.hs`: inicia a demonstração.
+- `Aplicacao.hs`: organiza as operações da aplicação utilizando as funções puras.
+- `Apresentacao.hs`: apresenta os resultados no terminal e contém as operações de interação com o utilizador.
+- `Parsing.hs`: converte os dados externos e serializa as estruturas Haskell.
+- `Persistencia.hs`: realiza a leitura e escrita dos ficheiros.
+- `Main.hs`: inicia a aplicação.
 
-Na apresentação são usadas funções simples como `mostrarPesquisas`, `mostrarDisponibilidade` e `mostrarEstatisticas`.
-
-Assim, a lógica funcional continua separada da apresentação.
+Assim, a lógica funcional continua separada da apresentação e das operações de persistência.
 
 Utilizamos o Cabal para compilar, executar e testar o projeto.
 
@@ -563,7 +1006,9 @@ cabal build
 cabal run PF
 ```
 
-O programa apresenta os dados iniciais, realiza uma adoção de exemplo e apresenta os resultados das pesquisas, da disponibilidade e das estatísticas.
+O programa carrega os dados armazenados na pasta `data` e permite interagir com as funcionalidades disponibilizadas através do terminal.
+
+Os comandos devem ser executados na raiz do projeto, uma vez que os caminhos dos ficheiros de dados são relativos a essa pasta.
 
 ### Utilizar o GHCi
 
@@ -586,6 +1031,30 @@ totalAnimais animaisIniciais
 mediaIdade animaisIniciais
 ```
 
+Também podemos experimentar a validação do estado:
+
+```haskell
+validarEstado
+    (animaisIniciais, adotantesIniciais, adocoesIniciais)
+```
+
+Para experimentar o parsing:
+
+```haskell
+import Parsing
+
+parseAnimal "animais.txt" 1
+    "1;Cao;Macho;Jack;Medio;5;False"
+```
+
+Para experimentar o carregamento dos dados:
+
+```haskell
+import Persistencia
+
+carregarEstado
+```
+
 Depois de alterar e guardar o código, podemos recarregá-lo com:
 
 ```haskell
@@ -598,7 +1067,7 @@ Para sair:
 :q
 ```
 
-Nesta fase, as alterações não são guardadas em ficheiros. Quando executamos novamente o programa, voltamos a utilizar as listas iniciais.
+Ao contrário das fases anteriores, as alterações guardadas através do sistema de persistência podem ser recuperadas quando o programa é novamente executado.
 
 ## Testes
 
@@ -607,6 +1076,8 @@ Os testes encontram-se no ficheiro `test/spec.hs` e são executados através do 
 Foram desenvolvidos testes para verificar o funcionamento individual das funções, incluindo casos normais, casos limite, situações de erro e o funcionamento conjunto das funcionalidades.
 
 Utilizamos **10 animais, 3 adotantes e 4 registos de adoção** nos testes, pois considerámos que listas reduzidas facilitam a verificação dos resultados.
+
+Na terceira fase, foram acrescentados testes de validação do estado completo, parsing, serialização e persistência.
 
 ### 1. Testes de Model, Dados e Domain
 
@@ -697,13 +1168,136 @@ A função `testeDisponibilidadeAposAdocao` verifica se, após uma adoção:
 - O animal deixa de estar disponível.
 - O número de animais disponíveis diminui.
 
-O teste `testeCicloAdocao` verifica ainda que Simba aparece na consulta das adoções de Carlos, deixa de estar disponível e que o contador aumenta. Ao cancelar, as três listas ficam iguais às do momento imediatamente anterior à adoção.
+O teste `testeCicloAdocao` verifica o registo de um animal e de um adotante, a realização da adoção e o respetivo cancelamento.
+
+Ao cancelar a adoção, as três listas devem ficar iguais às do momento imediatamente anterior à adoção.
 
 Estes testes verificam a integração entre a gestão de adoções, a atualização dos dados e a disponibilidade dos animais.
 
-A integração das pesquisas e das estatísticas com os dados atualizados também pode ser observada através da execução do módulo `Main`.
+### 7. Testes de gestão de animais
 
-### 7. Casos normais, casos limite e situações de erro
+Foram implementados 14 testes relacionados com a gestão de animais:
+
+- `testeAdicionarAnimalValido`
+- `testeAdicionarListaVazia`
+- `testeAdicionarNomeVazio`
+- `testeAdicionarIdInvalido`
+- `testeProximoId`
+- `testeRemoverAnimal`
+- `testeRemoverUnicoAnimal`
+- `testeRemoverAnimalAdotado`
+- `testeRemoverAnimalInexistente`
+- `testeAtualizarIdade`
+- `testeAtualizarPorte`
+- `testeAtualizarIdadeInvalida`
+- `testeAtualizarAnimalInexistente`
+- `testeAtualizarIdAlterado`
+
+Estes testes verificam as operações de adição, remoção, atualização e validação dos animais.
+
+### 8. Testes de composição e estatísticas
+
+Foram implementados 4 testes relacionados com composição de funções e estatísticas:
+
+- `testeNomesDisponiveis`
+- `testeNomesAdotadosPor`
+- `testeContarPor`
+- `testeAdotanteComMaisAdocoes`
+
+Estes testes verificam os resultados das funções que combinam operações de pesquisa, filtragem, transformação e agregação.
+
+### 9. Testes de gestão de adotantes e cancelamento
+
+Foram implementados 7 casos de teste:
+
+- Atualização válida do telefone.
+- Registo do primeiro adotante.
+- Remoção do único adotante sem adoções.
+- Registo de um adotante com telefone inválido.
+- Registo de um adotante com ID repetido.
+- Remoção de um adotante com adoções.
+- Cancelamento de uma adoção pelo adotante errado.
+
+Os testes verificam se as operações válidas devolvem os resultados esperados e se as operações inválidas devolvem `Nothing`.
+
+### 10. Testes de validação do estado
+
+Na terceira fase, foram implementados 10 testes de validação do estado completo.
+
+| Teste | Descrição |
+|---|---|
+| `testeEstadoValido` | Verifica se o estado inicial é válido. |
+| `testeEstadoVazio` | Verifica se um estado vazio é aceite. |
+| `testeEstadoAnimalDuplicado` | Verifica a rejeição de IDs de animais duplicados. |
+| `testeEstadoAdotanteDuplicado` | Verifica a rejeição de IDs de adotantes duplicados. |
+| `testeEstadoAnimalInvalido` | Verifica a rejeição de animais com dados inválidos. |
+| `testeReferenciaAnimalInexistente` | Verifica a rejeição de adoções com animais inexistentes. |
+| `testeReferenciaAdotanteInexistente` | Verifica a rejeição de adoções com adotantes inexistentes. |
+| `testeAdocaoDuplicada` | Verifica a rejeição de adoções duplicadas. |
+| `testeEstadoAdocaoInconsistente` | Verifica inconsistências no estado de adoção dos animais. |
+| `testeContadorInconsistente` | Verifica inconsistências nos contadores dos adotantes. |
+
+Estes testes permitem verificar se os dados são consistentes antes de serem utilizados ou guardados pela aplicação.
+
+### 11. Testes de parsing e serialização
+
+Foram implementados 18 testes relacionados com a conversão dos dados.
+
+| Teste | Descrição |
+|---|---|
+| `testeSepararCampos` | Verifica a separação dos campos. |
+| `testeSepararCamposVazios` | Verifica a preservação de campos vazios. |
+| `testeParseAnimalValido` | Verifica a conversão de um animal válido. |
+| `testeParseEspecieInvalida` | Verifica a rejeição de uma espécie inválida. |
+| `testeParseIdadeInvalida` | Verifica a rejeição de uma idade negativa. |
+| `testeParseIdadeTexto` | Verifica a rejeição de uma idade representada por texto. |
+| `testeParseCamposIncorretos` | Verifica a rejeição de um número incorreto de campos. |
+| `testeParseAdotanteValido` | Verifica a conversão de um adotante válido. |
+| `testeParseTelefoneInvalido` | Verifica a rejeição de um telefone inválido. |
+| `testeParseAdocaoValida` | Verifica a conversão de uma adoção válida. |
+| `testeParseAdocaoInvalida` | Verifica a rejeição de identificadores inválidos. |
+| `testeParseFicheiroVazio` | Verifica a conversão de ficheiros vazios. |
+| `testeParseNumeroLinha` | Verifica a identificação da linha onde ocorreu um erro. |
+| `testeSerializarAnimal` | Verifica a serialização de um animal. |
+| `testeSerializarAnimais` | Verifica a serialização e conversão da lista de animais. |
+| `testeSerializarAdotantes` | Verifica a serialização e conversão da lista de adotantes. |
+| `testeSerializarAdocoes` | Verifica a serialização e conversão da lista de adoções. |
+| `testeParseEstadoCompleto` | Verifica a conversão do estado completo. |
+
+Estes testes permitem verificar se os dados externos são convertidos corretamente e se os dados inválidos são rejeitados.
+
+Também permitem verificar se a serialização e o parsing preservam os dados originais.
+
+### 12. Testes de persistência
+
+Foram implementados 11 testes relacionados com a leitura e escrita de ficheiros.
+
+| Teste | Descrição |
+|---|---|
+| `testeFicheiroInexistente` | Verifica o tratamento de um ficheiro inexistente. |
+| `testeEscritaLeitura` | Verifica a escrita e leitura de um ficheiro. |
+| `testeErroEscrita` | Verifica o tratamento de um erro de escrita. |
+| `testeFormatoValido` | Verifica a aceitação de um formato válido. |
+| `testeFormatoInvalido` | Verifica a rejeição de dados incompatíveis com o formato. |
+| `testeGuardarEstadoInvalido` | Verifica a rejeição de um estado inválido. |
+| `testeGuardarCarregarEstado` | Verifica se o estado guardado é igual ao estado carregado. |
+| `testePersistenciaAdocao` | Verifica se uma nova adoção é guardada corretamente. |
+| `testePersistenciaEstadoVazio` | Verifica a escrita e leitura de um estado vazio. |
+| `testeCarregarDadosInvalidos` | Verifica a rejeição de dados mal formatados. |
+| `testePreservarEstado` | Verifica se os dados anteriores são preservados perante uma falha de validação. |
+
+Os testes de persistência utilizam pastas temporárias para evitar alterações nos ficheiros reais da aplicação.
+
+Foram implementadas as funções auxiliares:
+
+- `criarPastaTeste`: cria uma pasta temporária exclusiva para os testes.
+- `comPastaTeste`: executa um teste dentro da pasta temporária.
+
+A função `bracket` é utilizada para garantir a remoção da pasta temporária após a execução do teste.
+
+Desta forma, os testes podem ser executados sem modificar os dados reais armazenados na pasta `data`.
+
+### 13. Casos normais, casos limite e situações de erro
 
 Os testes encontram-se organizados de acordo com diferentes situações.
 
@@ -715,6 +1309,11 @@ Os testes encontram-se organizados de acordo com diferentes situações.
 - Realizar uma adoção válida.
 - Calcular estatísticas sobre os animais.
 - Calcular o número de adoções.
+- Validar um estado correto.
+- Converter dados válidos.
+- Serializar dados.
+- Ler e escrever ficheiros.
+- Guardar e recuperar o estado completo.
 
 **Casos limite:**
 
@@ -723,6 +1322,10 @@ Os testes encontram-se organizados de acordo com diferentes situações.
 - Verificar a disponibilidade numa lista vazia.
 - Calcular estatísticas sobre listas vazias.
 - Calcular o total de elementos de uma lista vazia.
+- Validar um estado vazio.
+- Converter ficheiros vazios.
+- Separar campos vazios.
+- Guardar e carregar um estado vazio.
 
 **Situações de erro:**
 
@@ -731,8 +1334,16 @@ Os testes encontram-se organizados de acordo com diferentes situações.
 - Tentar realizar uma adoção com um identificador inexistente.
 - Tentar adicionar um animal com idade negativa.
 - Tentar adicionar um animal com um identificador duplicado.
+- Carregar uma espécie inválida.
+- Carregar um telefone inválido.
+- Carregar dados com um número incorreto de campos.
+- Ler um ficheiro inexistente.
+- Escrever num caminho inválido.
+- Guardar um estado inconsistente.
+- Carregar adoções com referências inexistentes.
+- Carregar dados com contadores de adoções inconsistentes.
 
-### 8. Resultados esperados das estatísticas
+### 14. Resultados esperados das estatísticas
 
 Considerando os dados iniciais utilizados nos testes:
 
@@ -750,7 +1361,7 @@ Considerando os dados iniciais utilizados nos testes:
 
 A realização de uma adoção altera a disponibilidade dos animais e a taxa de adoção, mas não altera o número total de animais nem as respetivas idades.
 
-### 9. Executar os testes
+### 15. Executar os testes
 
 Na pasta principal do projeto, executar:
 
@@ -758,9 +1369,7 @@ Na pasta principal do projeto, executar:
 cabal test --test-show-details=direct
 ```
 
-Os testes de gestão de adotantes e cancelamento incluem uma atualização válida de telefone (caso normal), o registo do primeiro adotante e a remoção do único adotante sem adoções (casos limite). Nos casos de erro, confirmam que um telefone inválido, um ID repetido, a remoção de um adotante com adoções e o cancelamento pelo adotante errado devolvem `Nothing`.
-
-O ficheiro `spec.hs` apresenta atualmente **60 resultados de testes**, distribuídos pelos seguintes grupos:
+O ficheiro `spec.hs` contém **99 resultados de testes**, distribuídos pelos seguintes grupos:
 
 | Grupo | Número de resultados |
 |---|---:|
@@ -772,13 +1381,24 @@ O ficheiro `spec.hs` apresenta atualmente **60 resultados de testes**, distribu�
 | Gestão de animais | 14 |
 | Composição e estatísticas | 4 |
 | Gestão de adotantes e cancelamento | 7 |
-| **Total** | **60** |
+| Validação do estado | 10 |
+| Parsing e serialização | 18 |
+| Persistência | 11 |
+| **Total** | **99** |
+
+Na terceira fase, foram acrescentados **39 novos resultados de testes** aos 60 resultados das fases anteriores.
 
 Cada resultado apresenta `True` quando a respetiva verificação é bem-sucedida ou `False` quando falha.
 
 Foi utilizada a função `exitFailure` para informar o Cabal quando existem testes a falhar.
 
-Quando todas as verificações forem bem-sucedidas, será apresentada a seguinte mensagem:
+Quando todas as verificações da terceira fase forem bem-sucedidas, será apresentado:
+
+```text
+Testes da fase 3: 39/39
+```
+
+Quando todas as verificações do projeto forem bem-sucedidas, será apresentada a seguinte mensagem:
 
 ```text
 RESULTADO: TODOS OS TESTES PASSARAM!
@@ -796,6 +1416,7 @@ RESULTADO: TODOS OS TESTES PASSARAM!
 - **Funções de ordem superior**: funções que recebem outras funções como argumentos.
 - **`map`**: para transformar os elementos de uma lista.
 - **`filter`**: para selecionar elementos de uma lista que satisfazem determinada condição.
+- **`all`**: para verificar se todos os elementos de uma lista satisfazem uma condição.
 - **`foldr`**: para agregar os elementos de uma lista através de associação à direita.
 - **`foldl`**: para agregar os elementos de uma lista através de associação à esquerda.
 - **Composição de funções (`.`)**: para combinar várias operações.
@@ -803,13 +1424,58 @@ RESULTADO: TODOS OS TESTES PASSARAM!
 - **`where`**: para definir funções auxiliares.
 - **`let ... in`**: para definir valores locais.
 - **`Maybe`**: para representar a existência ou ausência de um resultado.
+- **`Either`**: para representar o sucesso de uma operação ou a causa de um erro.
 - **Polimorfismo**: para permitir que uma função seja utilizada com diferentes tipos de dados.
-- **Restrições de tipos (`Eq`)**: para permitir a comparação de valores na função `contarPor`.
+- **Restrições de tipos (`Eq`)**: para permitir a comparação de valores em funções como `contarPor` e `semDuplicados`.
+- **`deriving`**: para obter automaticamente instâncias de classes como `Show`, `Eq` e `Read`.
 - **Imutabilidade**: as operações devolvem novos dados sem modificar os dados originais.
-- **`IO`**: para apresentar informação no terminal.
-- **Modularização**: para separar os tipos de dados, os dados iniciais, a lógica funcional, a apresentação e os testes.
+- **`IO`**: para apresentar informação no terminal e realizar operações sobre ficheiros.
+- **Notação `do`**: para organizar operações sequenciais com `IO` e `Either`.
+- **`readMaybe`**: para converter valores de texto de forma segura.
+- **Parsing**: para converter dados externos em estruturas Haskell.
+- **Serialização**: para converter estruturas Haskell em texto.
+- **Persistência**: para guardar e recuperar dados entre diferentes execuções.
+- **`try` e `IOException`**: para tratar exceções relacionadas com operações de entrada e saída.
+- **`bracket`**: para gerir recursos e remover as pastas temporárias utilizadas nos testes.
+- **Validação de dados**: para verificar a validade dos registos e a consistência do estado completo.
+- **Modularização**: para separar os tipos de dados, os dados iniciais, a lógica funcional, a apresentação, o parsing, a persistência e os testes.
 - **Testes unitários**: para verificar o funcionamento individual das funções.
 - **Testes de integração**: para verificar o funcionamento conjunto das funcionalidades.
+- **Testes de persistência**: para verificar a leitura, escrita e recuperação dos dados.
+
+## Limitações e melhorias futuras
+
+Apesar das funcionalidades implementadas, existem algumas possibilidades de melhoria:
+
+- Disponibilizar todas as operações de gestão através do menu.
+- Melhorar a apresentação dos dados no terminal.
+- Adicionar datas aos registos de adoção.
+- Manter um histórico de adoções canceladas.
+- Implementar cópias de segurança dos ficheiros.
+- Implementar uma interface gráfica.
+- Acrescentar novas estatísticas.
+- Utilizar um formato de armazenamento mais estruturado.
+- Implementar escrita transacional dos ficheiros.
+
+Atualmente, os três ficheiros de dados são escritos separadamente. Caso ocorra um erro durante a escrita, poderá existir uma atualização parcial dos ficheiros.
+
+A implementação de escrita transacional permitiria garantir que todos os ficheiros são atualizados em conjunto ou que nenhuma alteração é aplicada.
+
+## Conclusão
+
+Ao longo das três fases do projeto, foram aplicados os principais conceitos de programação funcional abordados na unidade curricular.
+
+Na primeira fase, foi desenvolvido o modelo de dados e foram implementadas as operações funcionais essenciais.
+
+Na segunda fase, foram desenvolvidas as regras de negócio, as pesquisas, as estatísticas, os pipelines de transformação de dados e o tratamento de erros através de `Maybe` e `Either`.
+
+Na terceira fase, foram integradas as funcionalidades na aplicação e implementadas as operações de leitura e escrita de ficheiros, parsing, serialização, validação dos dados externos e tratamento de erros de persistência.
+
+A organização modular permite manter a lógica funcional separada das operações de entrada e saída, facilitando a manutenção e os testes do sistema.
+
+A persistência permite guardar e recuperar o estado da aplicação entre diferentes execuções.
+
+Os testes desenvolvidos ao longo das três fases permitem verificar o funcionamento individual e conjunto das funcionalidades, abrangendo casos normais, casos limite e situações de erro.
 
 ## Autores
 
