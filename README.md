@@ -46,7 +46,7 @@ Nesta terceira etapa, o objetivo consiste em completar a aplicação e organizar
 - Integração das funcionalidades das fases anteriores numa demonstração única.
 - Manutenção das funções puras no núcleo da aplicação.
 
-Nesta fase, a parte da Marta corresponde à aplicação, à apresentação dos resultados e à modularização do código. A leitura e escrita de ficheiros, o parsing, a validação e o tratamento de erros ficam separados desta parte.
+Nesta fase, a aplicação, a apresentação dos resultados e a modularização do código são desenvolvidas separadamente da leitura e escrita de ficheiros, do parsing, da validação e do tratamento de erros.
 
 ## Ferramentas utilizadas
 
