@@ -525,6 +525,16 @@ Desta forma, as pesquisas, a disponibilidade e as estatísticas podem refletir a
 
 ## Como executar
 
+Nesta fase, a aplicacao foi organizada em tres partes simples:
+
+- `Aplicacao.hs`: prepara os estados e os cenarios da demonstracao usando as funcoes puras.
+- `Apresentacao.hs`: mostra os resultados no terminal e contem o `IO`.
+- `Main.hs`: inicia a demonstracao.
+
+Na apresentacao sao usadas funcoes simples como `mostrarPesquisas`, `mostrarDisponibilidade` e `mostrarEstatisticas`.
+
+Assim, a logica funcional continua separada da apresentacao.
+
 Utilizamos o Cabal para compilar, executar e testar o projeto.
 
 Na pasta principal `PF`, abrir o terminal.
