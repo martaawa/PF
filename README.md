@@ -36,6 +36,18 @@ Nesta segunda etapa, o objetivo consiste em desenvolver e melhorar a lógica fun
 - Criação de testes das respetivas funções (casos normais, casos limite e situações de erro).
 - Teste do funcionamento das funcionalidades em conjunto.
 
+## Objetivos da 3.ª Fase
+
+Nesta terceira etapa, o objetivo consiste em completar a aplicação e organizar a sua estrutura:
+
+- Criação de uma aplicação completa, executável e fácil de demonstrar.
+- Separação da entrada e saída (`IO`) da lógica funcional.
+- Organização do código em módulos.
+- Integração das funcionalidades das fases anteriores numa demonstração única.
+- Manutenção das funções puras no núcleo da aplicação.
+
+Nesta fase, a parte da Marta corresponde à aplicação, à apresentação dos resultados e à modularização do código. A leitura e escrita de ficheiros, o parsing, a validação e o tratamento de erros ficam separados desta parte.
+
 ## Ferramentas utilizadas
 
 - **Haskell** (GHC 9.10+)
@@ -525,15 +537,15 @@ Desta forma, as pesquisas, a disponibilidade e as estatísticas podem refletir a
 
 ## Como executar
 
-Nesta fase, a aplicacao foi organizada em tres partes simples:
+Nesta fase, a aplicação foi organizada em três partes simples:
 
-- `Aplicacao.hs`: prepara os estados e os cenarios da demonstracao usando as funcoes puras.
-- `Apresentacao.hs`: mostra os resultados no terminal e contem o `IO`.
-- `Main.hs`: inicia a demonstracao.
+- `Aplicacao.hs`: prepara os estados e os cenários da demonstração usando as funções puras.
+- `Apresentacao.hs`: mostra os resultados no terminal e contém o `IO`.
+- `Main.hs`: inicia a demonstração.
 
-Na apresentacao sao usadas funcoes simples como `mostrarPesquisas`, `mostrarDisponibilidade` e `mostrarEstatisticas`.
+Na apresentação são usadas funções simples como `mostrarPesquisas`, `mostrarDisponibilidade` e `mostrarEstatisticas`.
 
-Assim, a logica funcional continua separada da apresentacao.
+Assim, a lógica funcional continua separada da apresentação.
 
 Utilizamos o Cabal para compilar, executar e testar o projeto.
 
