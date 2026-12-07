@@ -64,16 +64,20 @@ adicionarAdocoes procurado qtd
 
 -- Gestão de adotantes
 
+validarAdotanteE :: Adotante -> Either ErroDominio Adotante
+validarAdotanteE ad = do
+    exigirE (idAdotante ad > 0) IdInvalido
+    exigirE (not (null (nomeAdotante ad))) NomeVazio
+    exigirE (length (telefone ad) == 9 &&
+             all isDigit (telefone ad)) TelefoneInvalido
+    exigirE (numeroAdocoes ad >= 0) NumeroAdocoesInvalido
+    return ad
+
 validarAdotante :: Adotante -> Maybe Adotante
-validarAdotante ad = do
-    exigir (idAdotante ad > 0) "o ID tem de ser positivo"
-    exigir (not (null (nomeAdotante ad))) "o nome nao pode estar vazio"
-    exigir (length (telefone ad) == 9 && all isDigit (telefone ad))
-           "o telefone tem de ter 9 digitos"
-    exigir (numeroAdocoes ad >= 0) "o numero de adocoes nao pode ser negativo"
-    Just ad
-  where
-    isDigit c = c >= '0' && c <= '9'
+validarAdotante ad =
+    case validarAdotanteE ad of
+        Left _       -> Nothing
+        Right valido -> Just valido
 
 adicionarAdotante :: Adotante -> ListaDeAdotantes -> Maybe ListaDeAdotantes
 adicionarAdotante ad lista
@@ -100,16 +104,18 @@ atualizarAdotante i f lista = do
     Just (map (\ad -> if idAdotante ad == i then valido else ad) lista)
 
 atualizarNomeAdotante :: Int -> String -> ListaDeAdotantes -> Maybe ListaDeAdotantes
-atualizarNomeAdotante i n = atualizarAdotante i (\ad -> ad { nomeAdotante = n })
+atualizarNomeAdotante i n =
+    atualizarAdotante i (\ad -> ad { nomeAdotante = n })
 
 atualizarTelefone :: Int -> String -> ListaDeAdotantes -> Maybe ListaDeAdotantes
-atualizarTelefone i t = atualizarAdotante i (\ad -> ad { telefone = t })
+atualizarTelefone i t =
+    atualizarAdotante i (\ad -> ad { telefone = t })
 
 realizarAdocao :: Int -> Int -> ListaDeAnimais -> ListaDeAdotantes -> ListaDeAdocoes -> (ListaDeAnimais, ListaDeAdotantes, ListaDeAdocoes)
 realizarAdocao animalId clienteId listaA listaAd listaAdoc
-    | not (animalExiste animalId listaA)    = (listaA, listaAd, listaAdoc)
-    | not (clienteExiste clienteId listaAd)  = (listaA, listaAd, listaAdoc)
-    | estaAdotado animalId listaA            = (listaA, listaAd, listaAdoc)
+    | not (animalExiste animalId listaA)   = (listaA, listaAd, listaAdoc)
+    | not (clienteExiste clienteId listaAd) = (listaA, listaAd, listaAdoc)
+    | estaAdotado animalId listaA           = (listaA, listaAd, listaAdoc)
     | otherwise =
         let novosAnimais   = marcarComoAdotado animalId listaA
             novosAdotantes = adicionarAdocoes clienteId 1 listaAd
@@ -161,6 +167,8 @@ animaisDeAdotante clienteId (Adocao animId adotId : xs)
     | adotId == clienteId = animId : animaisDeAdotante clienteId xs
     | otherwise           = animaisDeAdotante clienteId xs
 
+-- Pesquisa de animais
+
 procurarPorNome :: String -> ListaDeAnimais -> ListaDeAnimais
 procurarPorNome procurado = filter ((== procurado) . nome)
 
@@ -184,17 +192,66 @@ procurarPorCaracteristicas e s p i =
     procurarPorIdade i
 
 
+-- Mensagens de erro
+
 mensagemErro :: ErroDominio -> String
-mensagemErro AnimalInexistente   = "Erro: o animal nao existe"
-mensagemErro AdotanteInexistente = "Erro: o adotante nao existe"
-mensagemErro AnimalJaAdotado     = "Erro: o animal ja foi adotado"
-mensagemErro IdDuplicado         = "Erro: ja existe um registo com esse ID"
-mensagemErro IdInvalido          = "Erro: o ID tem de ser positivo"
-mensagemErro IdadeInvalida       = "Erro: a idade nao pode ser negativa"
-mensagemErro NomeVazio           = "Erro: o nome nao pode estar vazio"
-mensagemErro TelefoneInvalido    = "Erro: o telefone tem de ter 9 digitos"
-mensagemErro EstadoInicialInvalido = "Erro: o estado inicial e invalido"
-mensagemErro IdAlterado          = "Erro: o ID nao pode ser alterado"
+mensagemErro AnimalInexistente =
+    "Erro: o animal nao existe"
+
+mensagemErro AdotanteInexistente =
+    "Erro: o adotante nao existe"
+
+mensagemErro AnimalJaAdotado =
+    "Erro: o animal ja foi adotado"
+
+mensagemErro IdDuplicado =
+    "Erro: ja existe um registo com esse ID"
+
+mensagemErro IdInvalido =
+    "Erro: o ID tem de ser positivo"
+
+mensagemErro IdadeInvalida =
+    "Erro: a idade nao pode ser negativa"
+
+mensagemErro NomeVazio =
+    "Erro: o nome nao pode estar vazio"
+
+mensagemErro TelefoneInvalido =
+    "Erro: o telefone tem de ter 9 digitos"
+
+mensagemErro EstadoInicialInvalido =
+    "Erro: o estado inicial e invalido"
+
+mensagemErro IdAlterado =
+    "Erro: o ID nao pode ser alterado"
+
+mensagemErro (FicheiroInexistente caminho) =
+    "Erro: o ficheiro nao existe: " ++ caminho
+
+mensagemErro (ErroLeitura caminho) =
+    "Erro: nao foi possivel ler o ficheiro: " ++ caminho
+
+mensagemErro (ErroEscrita caminho) =
+    "Erro: nao foi possivel escrever no ficheiro: " ++ caminho
+
+mensagemErro (ErroParsing caminho linha motivo) =
+    "Erro no ficheiro " ++ caminho ++
+    ", linha " ++ show linha ++ ": " ++ motivo
+
+mensagemErro NumeroAdocoesInvalido =
+    "Erro: o numero de adocoes nao pode ser negativo"
+
+mensagemErro AdocaoDuplicada =
+    "Erro: existem varias adocoes para o mesmo animal"
+
+mensagemErro EstadoAdocaoInvalido =
+    "Erro: o estado de adocao do animal e inconsistente"
+
+mensagemErro ContadorAdocoesInconsistente =
+    "Erro: o contador de adocoes nao corresponde aos registos"
+
+
+-- Gestão de animais
 
 encontrarAnimal :: Int -> ListaDeAnimais -> Either ErroDominio Animal
 encontrarAnimal i lista =
@@ -217,10 +274,8 @@ validarAnimal a = do
     exigirE (idade a >= 0)        IdadeInvalida
     return a
 
-
 proximoIdAnimal :: ListaDeAnimais -> Int
 proximoIdAnimal = (+ 1) . foldr (max . idAnimal) 0
-
 
 adicionarAnimal :: Animal -> ListaDeAnimais -> Either ErroDominio ListaDeAnimais
 adicionarAnimal a lista
@@ -229,14 +284,12 @@ adicionarAnimal a lista
         valido <- validarAnimal a
         return (lista ++ [valido])
 
-
 removerAnimal :: Int -> ListaDeAnimais -> Either ErroDominio ListaDeAnimais
 removerAnimal i lista = do
     a <- encontrarAnimal i lista
     if adotado a
         then Left AnimalJaAdotado
         else Right (filter ((/= i) . idAnimal) lista)
-
 
 atualizarAnimal :: Int -> (Animal -> Animal) -> ListaDeAnimais -> Either ErroDominio ListaDeAnimais
 atualizarAnimal i f lista = do
@@ -246,16 +299,20 @@ atualizarAnimal i f lista = do
     _ <- validarAnimal novo
     return (map (\a -> if idAnimal a == i then novo else a) lista)
 
-
 atualizarNome :: Int -> String -> ListaDeAnimais -> Either ErroDominio ListaDeAnimais
-atualizarNome i n = atualizarAnimal i (\a -> a { nome = n })
+atualizarNome i n =
+    atualizarAnimal i (\a -> a { nome = n })
 
 atualizarIdade :: Int -> Int -> ListaDeAnimais -> Either ErroDominio ListaDeAnimais
-atualizarIdade i x = atualizarAnimal i (\a -> a { idade = x })
+atualizarIdade i x =
+    atualizarAnimal i (\a -> a { idade = x })
 
 atualizarPorte :: Int -> Porte -> ListaDeAnimais -> Either ErroDominio ListaDeAnimais
-atualizarPorte i p = atualizarAnimal i (\a -> a { porte = p })
+atualizarPorte i p =
+    atualizarAnimal i (\a -> a { porte = p })
 
+
+-- Disponibilidade e estatísticas
 
 nomesDisponiveis :: ListaDeAnimais -> [String]
 nomesDisponiveis = map nome . filter (not . adotado)
@@ -275,13 +332,13 @@ nomesAdotadosPor :: Int -> ListaDeAdocoes -> ListaDeAnimais -> [String]
 nomesAdotadosPor c adocoes =
     map nome . filter ((`elem` ids) . idAnimal)
   where
-    ids = map adocaoAnimalId (filter ((== c) . adocaoAdotanteId) adocoes)
+    ids = map adocaoAnimalId
+              (filter ((== c) . adocaoAdotanteId) adocoes)
 
 totalAnimais :: ListaDeAnimais -> Int
 totalAnimais = foldr contar 0
   where
     contar _ total = total + 1
-
 
 totalAnimaisAdotados :: ListaDeAnimais -> Int
 totalAnimaisAdotados = foldr contar 0
@@ -290,12 +347,10 @@ totalAnimaisAdotados = foldr contar 0
         | adotado a = total + 1
         | otherwise = total
 
-
 somaIdades :: ListaDeAnimais -> Int
 somaIdades = foldl somar 0
   where
     somar total a = total + idade a
-
 
 idadeMaxima :: ListaDeAnimais -> Maybe Int
 idadeMaxima [] = Nothing
@@ -303,13 +358,11 @@ idadeMaxima (a:xs) = Just (foldl maior (idade a) xs)
   where
     maior atual animal = max atual (idade animal)
 
-
 idadeMinima :: ListaDeAnimais -> Maybe Int
 idadeMinima [] = Nothing
 idadeMinima (a:xs) = Just (foldl menor (idade a) xs)
   where
     menor atual animal = min atual (idade animal)
-
 
 contarPor :: Eq b => (Animal -> b) -> ListaDeAnimais -> [(b, Int)]
 contarPor criterio = foldr (incrementar . criterio) []
@@ -341,13 +394,116 @@ taxaDeAdocao animais =
           fromIntegral (totalAnimais animais))
 
 numeroAdocoesDe :: Int -> ListaDeAdocoes -> Int
-numeroAdocoesDe c = length . filter ((== c) . adocaoAdotanteId)
+numeroAdocoesDe c =
+    length . filter ((== c) . adocaoAdotanteId)
 
 adotanteComMaisAdocoes :: ListaDeAdotantes -> ListaDeAdocoes -> Maybe Adotante
 adotanteComMaisAdocoes ads adocoes = foldr melhor Nothing ads
   where
     total = (`numeroAdocoesDe` adocoes) . idAdotante
+
     melhor ad Nothing = Just ad
     melhor ad (Just atual)
         | total ad >= total atual = Just ad
         | otherwise               = Just atual
+
+
+-- Validação do estado completo do sistema
+
+-- Verifica se uma lista não possui elementos duplicados
+
+semDuplicados :: Eq a => [a] -> Bool
+semDuplicados [] = True
+semDuplicados (x:xs)
+    | x `elem` xs = False
+    | otherwise   = semDuplicados xs
+
+
+-- Valida individualmente todos os animais
+
+validarListaAnimais :: ListaDeAnimais -> Either ErroDominio ()
+validarListaAnimais [] = Right ()
+validarListaAnimais (a:xs) = do
+    _ <- validarAnimal a
+    validarListaAnimais xs
+
+
+-- Valida individualmente todos os adotantes
+
+validarListaAdotantes :: ListaDeAdotantes -> Either ErroDominio ()
+validarListaAdotantes [] = Right ()
+validarListaAdotantes (ad:xs) = do
+    _ <- validarAdotanteE ad
+    validarListaAdotantes xs
+
+
+-- Verifica se os animais e adotantes das adoções existem
+
+validarReferenciasAdocoes :: ListaDeAnimais
+                         -> ListaDeAdotantes
+                         -> ListaDeAdocoes
+                         -> Either ErroDominio ()
+validarReferenciasAdocoes _ _ [] = Right ()
+validarReferenciasAdocoes animais adotantes (ad:xs) = do
+    exigirE (animalExiste (adocaoAnimalId ad) animais)
+            AnimalInexistente
+
+    exigirE (clienteExiste (adocaoAdotanteId ad) adotantes)
+            AdotanteInexistente
+
+    validarReferenciasAdocoes animais adotantes xs
+
+
+-- Verifica se o estado dos animais corresponde às adoções
+
+validarEstadoAdocoes :: ListaDeAnimais
+                     -> ListaDeAdocoes
+                     -> Either ErroDominio ()
+validarEstadoAdocoes animais adocoes =
+    exigirE (all estadoCorreto animais) EstadoAdocaoInvalido
+  where
+    ids = map adocaoAnimalId adocoes
+
+    estadoCorreto a =
+        adotado a == (idAnimal a `elem` ids)
+
+
+-- Verifica se os contadores dos adotantes estão corretos
+
+validarContadoresAdocoes :: ListaDeAdotantes
+                        -> ListaDeAdocoes
+                        -> Either ErroDominio ()
+validarContadoresAdocoes adotantes adocoes =
+    exigirE (all contadorCorreto adotantes)
+            ContadorAdocoesInconsistente
+  where
+    contadorCorreto ad =
+        numeroAdocoes ad ==
+        numeroAdocoesDe (idAdotante ad) adocoes
+
+
+-- Valida o estado completo do sistema
+
+validarEstado :: Estado -> Either ErroDominio Estado
+validarEstado estado@(animais, adotantes, adocoes) = do
+
+    validarListaAnimais animais
+
+    validarListaAdotantes adotantes
+
+    exigirE (semDuplicados (map idAnimal animais))
+            IdDuplicado
+
+    exigirE (semDuplicados (map idAdotante adotantes))
+            IdDuplicado
+
+    validarReferenciasAdocoes animais adotantes adocoes
+
+    exigirE (semDuplicados (map adocaoAnimalId adocoes))
+            AdocaoDuplicada
+
+    validarEstadoAdocoes animais adocoes
+
+    validarContadoresAdocoes adotantes adocoes
+
+    return estado

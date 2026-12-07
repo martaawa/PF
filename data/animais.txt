@@ -1,0 +1,10 @@
+1;Cao;Macho;Jack;Medio;5;False
+2;Gato;Macho;Teco;Medio;13;True
+3;Cao;Macho;Max;Grande;2;False
+4;Tartaruga;Macho;Donatello;Pequeno;20;False
+5;Coelho;Femea;Pompom;Pequeno;1;True
+6;Gato;Femea;Miona;Medio;3;True
+7;Passaro;Femea;Pipoca;Pequeno;1;False
+8;Cao;Femea;Fifi;Pequeno;4;False
+9;Cao;Femea;Patuda;Grande;12;False
+10;Passaro;Macho;Blue;Pequeno;2;True

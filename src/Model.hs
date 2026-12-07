@@ -1,13 +1,13 @@
 module Model where
 
 data Especie = Cao | Gato | Tartaruga | Coelho | Passaro 
-    deriving (Show, Eq)
+    deriving (Show, Eq, Read)
 
 data Sexo = Macho | Femea
-    deriving (Show, Eq)
+    deriving (Show, Eq, Read)
 
 data Porte = Pequeno | Medio | Grande
-    deriving (Show, Eq)
+    deriving (Show, Eq, Read)
 
 -- | Definição da entidade Animal
 data Animal = Animal {
@@ -39,7 +39,25 @@ data Adocao = Adocao {
 
 type ListaDeAdocoes = [Adocao]
 
-data ErroDominio = AnimalInexistente | AdotanteInexistente | AnimalJaAdotado | IdDuplicado | IdInvalido | IdadeInvalida | NomeVazio | TelefoneInvalido | EstadoInicialInvalido | IdAlterado
-    deriving (Show, Eq) 
+data ErroDominio
+    = AnimalInexistente
+    | AdotanteInexistente
+    | AnimalJaAdotado
+    | IdDuplicado
+    | IdInvalido
+    | IdadeInvalida
+    | NomeVazio
+    | TelefoneInvalido
+    | EstadoInicialInvalido
+    | IdAlterado
+    | FicheiroInexistente FilePath
+    | ErroLeitura FilePath
+    | ErroEscrita FilePath
+    | ErroParsing FilePath Int String
+    | NumeroAdocoesInvalido
+    | AdocaoDuplicada
+    | EstadoAdocaoInvalido
+    | ContadorAdocoesInconsistente
+    deriving (Show, Eq)
 
 type Estado = (ListaDeAnimais, ListaDeAdotantes, ListaDeAdocoes)

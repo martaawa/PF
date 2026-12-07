@@ -1,129 +1,297 @@
 module Apresentacao where
 
-import Aplicacao
-import Dados
-import Domain
 import Model
+import Domain
+import Persistencia
+import Text.Read (readMaybe)
+
+
+-- Iniciar a aplicacao
 
 executarDemonstracao :: IO ()
 executarDemonstracao = do
+
     putStrLn "=================================================="
     putStrLn "  SISTEMA DE GESTAO DE ANIMAIS DOMESTICOS (UTAD)"
     putStrLn "=================================================="
-    let estadoInicial' = estadoInicial
-        estadoAdotado = estadoDepoisDaAdocao estadoInicial'
-    mostrarEstadoInicial estadoInicial'
-    mostrarEstadoAdotado estadoAdotado
-    mostrarPesquisas (animaisDoEstado estadoAdotado)
-    mostrarDisponibilidade (animaisDoEstado estadoAdotado)
-    mostrarEstatisticas estadoAdotado
-    mostrarCicloSimba estadoAdotado
-    putStrLn "=================================================="
 
-mostrarEstadoInicial :: Estado -> IO ()
-mostrarEstadoInicial (animais, adotantes, _) = do
-    putStrLn ""
-    putStrLn "1. Animais disponiveis inicialmente:"
-    print (obterAnimaisDisponiveis animais)
-    putStrLn ""
-    putStrLn "2. Adotantes registados:"
-    print adotantes
+    resultado <- carregarEstado
 
-mostrarEstadoAdotado :: Estado -> IO ()
-mostrarEstadoAdotado (animais, adotantes, adocoes) = do
-    putStrLn ""
-    putStrLn "3. Adocao do animal 1 pelo cliente 1:"
-    putStrLn "Animais atualizados:"
-    print animais
-    putStrLn "Adotantes atualizados:"
-    print adotantes
-    putStrLn "Registos de adocao:"
-    print adocoes
-    putStrLn ""
-    putStrLn "4. Animais adotados pela Ana (cliente 3):"
-    print (animaisDeAdotante 3 adocoes)
+    case resultado of
 
-mostrarPesquisas :: ListaDeAnimais -> IO ()
-mostrarPesquisas animais = do
-    putStrLn ""
-    putStrLn "5. Pesquisa e filtragem de animais:"
-    putStrLn "Por nome (Jack):"
-    print (procurarPorNome "Jack" animais)
-    putStrLn "Por especie (Cao):"
-    print (procurarPorEspecie Cao animais)
-    putStrLn "Por sexo (Femea):"
-    print (procurarPorSexo Femea animais)
-    putStrLn "Por porte (Pequeno):"
-    print (procurarPorPorte Pequeno animais)
-    putStrLn "Por idade (2 anos):"
-    print (procurarPorIdade 2 animais)
-    putStrLn "Por varias caracteristicas:"
-    print (procurarPorCaracteristicas Cao Femea Pequeno 4 animais)
-    putStrLn "Caes disponiveis para adocao:"
-    print (disponiveisDaEspecie Cao animais)
+        Left erro ->
+            putStrLn (mensagemErro erro)
 
-mostrarDisponibilidade :: ListaDeAnimais -> IO ()
-mostrarDisponibilidade animais = do
+        Right estado -> do
+            putStrLn "Dados carregados com sucesso."
+            menu estado
+
+
+-- Menu principal
+
+menu :: Estado -> IO ()
+menu estado@(animais, adotantes, adocoes) = do
+
     putStrLn ""
-    putStrLn "6. Verificacao da disponibilidade:"
-    putStrLn "Animal 1 disponivel?"
-    print (estaDisponivel 1 animais)
-    putStrLn "Animal 3 disponivel?"
-    print (estaDisponivel 3 animais)
-    putStrLn "Animal 100 disponivel?"
-    print (estaDisponivel 100 animais)
-    putStrLn "Animais disponiveis:"
-    print (obterAnimaisDisponiveis animais)
-    putStrLn "Animais adotados:"
-    print (obterAnimaisAdotados animais)
-    putStrLn "Nomes disponiveis:"
-    print (nomesDisponiveis animais)
-    putStrLn "Numero de animais disponiveis:"
-    print (quantosDisponiveis animais)
+    putStrLn "============== MENU PRINCIPAL =============="
+    putStrLn "1. Listar animais"
+    putStrLn "2. Listar animais disponiveis"
+    putStrLn "3. Listar animais adotados"
+    putStrLn "4. Listar adotantes"
+    putStrLn "5. Listar adocoes"
+    putStrLn "6. Pesquisar animal por nome"
+    putStrLn "7. Realizar adocao"
+    putStrLn "8. Cancelar adocao"
+    putStrLn "9. Mostrar estatisticas"
+    putStrLn "10. Guardar dados"
+    putStrLn "0. Sair"
+    putStrLn "============================================"
+    putStrLn "Escolhe uma opcao:"
+
+    opcao <- getLine
+
+    case opcao of
+
+        "1" -> do
+            mostrarLista animais
+            menu estado
+
+        "2" -> do
+            mostrarLista (obterAnimaisDisponiveis animais)
+            menu estado
+
+        "3" -> do
+            mostrarLista (obterAnimaisAdotados animais)
+            menu estado
+
+        "4" -> do
+            mostrarLista adotantes
+            menu estado
+
+        "5" -> do
+            mostrarLista adocoes
+            menu estado
+
+        "6" -> do
+            pesquisarAnimal animais
+            menu estado
+
+        "7" ->
+            executarAdocao estado
+
+        "8" ->
+            executarCancelamento estado
+
+        "9" -> do
+            mostrarEstatisticas estado
+            menu estado
+
+        "10" -> do
+            guardarAlteracoes estado
+            menu estado
+
+        "0" ->
+            putStrLn "Programa terminado."
+
+        _ -> do
+            putStrLn "Opcao invalida."
+            menu estado
+
+
+-- Mostrar os elementos de uma lista
+
+mostrarLista :: Show a => [a] -> IO ()
+mostrarLista [] =
+    putStrLn "Nao existem registos."
+
+mostrarLista lista =
+    mapM_ print lista
+
+
+-- Leitura segura de um numero inteiro
+
+lerInteiro :: String -> IO (Maybe Int)
+lerInteiro mensagem = do
+
+    putStrLn mensagem
+
+    texto <- getLine
+
+    return (readMaybe texto)
+
+
+-- Pesquisa de animais
+
+pesquisarAnimal :: ListaDeAnimais -> IO ()
+pesquisarAnimal animais = do
+
+    putStrLn "Introduz o nome do animal:"
+
+    procurado <- getLine
+
+    mostrarLista (procurarPorNome procurado animais)
+
+
+-- Validar uma adocao
+
+validarNovaAdocao :: Int -> Int -> Estado
+                  -> Either ErroDominio Estado
+validarNovaAdocao animalId adotanteId
+                  (animais, adotantes, adocoes)
+
+    | not (animalExiste animalId animais) =
+        Left AnimalInexistente
+
+    | not (clienteExiste adotanteId adotantes) =
+        Left AdotanteInexistente
+
+    | estaAdotado animalId animais =
+        Left AnimalJaAdotado
+
+    | otherwise =
+        validarEstado
+            (realizarAdocao animalId adotanteId
+                            animais adotantes adocoes)
+
+
+-- Realizar uma adocao
+
+executarAdocao :: Estado -> IO ()
+executarAdocao estado = do
+
+    animalId <- lerInteiro "Introduz o ID do animal:"
+
+    adotanteId <- lerInteiro "Introduz o ID do adotante:"
+
+    case (animalId, adotanteId) of
+
+        (Just a, Just ad) ->
+
+            case validarNovaAdocao a ad estado of
+
+                Left erro -> do
+                    putStrLn (mensagemErro erro)
+                    menu estado
+
+                Right novoEstado ->
+                    atualizarEstado estado novoEstado
+
+        _ -> do
+            putStrLn "Erro: os IDs devem ser numeros inteiros."
+            menu estado
+
+
+-- Cancelar uma adocao
+
+executarCancelamento :: Estado -> IO ()
+executarCancelamento estado@(animais, adotantes, adocoes) = do
+
+    animalId <- lerInteiro "Introduz o ID do animal:"
+
+    adotanteId <- lerInteiro "Introduz o ID do adotante:"
+
+    case (animalId, adotanteId) of
+
+        (Just a, Just ad) ->
+
+            case cancelarAdocao a ad animais adotantes adocoes of
+
+                Nothing -> do
+                    putStrLn "Erro: nao foi possivel cancelar a adocao."
+                    menu estado
+
+                Just novoEstado ->
+                    atualizarEstado estado novoEstado
+
+        _ -> do
+            putStrLn "Erro: os IDs devem ser numeros inteiros."
+            menu estado
+
+
+-- Atualizar e guardar o estado
+
+atualizarEstado :: Estado -> Estado -> IO ()
+atualizarEstado estadoAnterior novoEstado = do
+
+    resultado <- guardarEstado novoEstado
+
+    case resultado of
+
+        Left erro -> do
+            putStrLn (mensagemErro erro)
+            putStrLn "Nao foi possivel guardar as alteracoes."
+            menu estadoAnterior
+
+        Right () -> do
+            putStrLn "Operacao realizada com sucesso."
+            putStrLn "Dados guardados com sucesso."
+            menu novoEstado
+
+
+-- Guardar manualmente os dados
+
+guardarAlteracoes :: Estado -> IO ()
+guardarAlteracoes estado = do
+
+    resultado <- guardarEstado estado
+
+    case resultado of
+
+        Left erro ->
+            putStrLn (mensagemErro erro)
+
+        Right () ->
+            putStrLn "Dados guardados com sucesso."
+
+
+-- Apresentar estatisticas
 
 mostrarEstatisticas :: Estado -> IO ()
-mostrarEstatisticas (animais, adotantes, _) = do
+mostrarEstatisticas (animais, adotantes, adocoes) = do
+
     putStrLn ""
-    putStrLn "7. Estatisticas:"
+    putStrLn "============== ESTATISTICAS =============="
+
     putStrLn "Total de animais:"
     print (totalAnimais animais)
+
     putStrLn "Total de animais adotados:"
     print (totalAnimaisAdotados animais)
+
     putStrLn "Total de animais disponiveis:"
     print (quantosDisponiveis animais)
+
+    putStrLn "Total de adotantes:"
+    print (length adotantes)
+
     putStrLn "Soma das idades:"
     print (somaIdades animais)
+
     putStrLn "Idade maxima:"
     print (idadeMaxima animais)
+
     putStrLn "Idade minima:"
     print (idadeMinima animais)
+
     putStrLn "Media das idades:"
     print (mediaIdade animais)
+
     putStrLn "Taxa de adocao (%):"
     print (taxaDeAdocao animais)
+
     putStrLn "Total de adocoes:"
     print (totalDeAdocoes adotantes)
 
-mostrarCicloSimba :: Estado -> IO ()
-mostrarCicloSimba estado = do
-    putStrLn ""
-    putStrLn "8. Registo, adocao e cancelamento:"
-    case estadoComSimbaECarlos estado of
-        Left erro -> putStrLn (mensagemErro erro)
-        Right estadoAdotado -> do
-            let (animais, adotantes, adocoes) = estadoAdotado
-                clienteId = idAdotante adotanteNovo
-            putStrLn "Animais adotados por Carlos:"
-            print (nomesAdotadosPor clienteId adocoes animais)
-            putStrLn "Total de adocoes apos o registo:"
-            print (totalDeAdocoes adotantes)
-            case estadoDepoisDeCancelarSimba estadoAdotado of
-                Nothing -> putStrLn "Nao foi possivel cancelar a adocao."
-                Just (disponiveis, adotantesFinais, _) -> do
-                    putStrLn "Nomes disponiveis apos o cancelamento:"
-                    print (nomesDisponiveis disponiveis)
-                    putStrLn "Total de adocoes apos o cancelamento:"
-                    print (totalDeAdocoes adotantesFinais)
+    putStrLn "Numero de animais por especie:"
+    print (contarPorEspecie animais)
 
-animaisDoEstado :: Estado -> ListaDeAnimais
-animaisDoEstado (animais, _, _) = animais
+    putStrLn "Numero de animais por porte:"
+    print (contarPorPorte animais)
+
+    putStrLn "Numero de animais por sexo:"
+    print (contarPorSexo animais)
+
+    putStrLn "Adotante com mais adocoes:"
+    print (adotanteComMaisAdocoes adotantes adocoes)
+
+    putStrLn "=========================================="
