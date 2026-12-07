@@ -46,8 +46,6 @@ Nesta terceira etapa, o objetivo consiste em completar a aplicação e organizar
 - Integração das funcionalidades das fases anteriores numa demonstração única.
 - Manutenção das funções puras no núcleo da aplicação.
 
-Nesta fase, a parte da Marta corresponde à aplicação, à apresentação dos resultados e à modularização do código. A leitura e escrita de ficheiros, o parsing, a validação e o tratamento de erros ficam separados desta parte.
-
 ## Ferramentas utilizadas
 
 - **Haskell** (GHC 9.10+)
