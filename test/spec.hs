@@ -764,6 +764,16 @@ testeParseEstadoCompleto =
     (textoA, textoAd, textoAdoc) =
         serializarEstado estadoTeste
 
+testeParseLinhasEmBranco :: Bool
+testeParseLinhasEmBranco =
+    parseAdocoes "adocoes.txt" "2;1\n\n10;1\n\n"
+    == Right [Adocao 2 1, Adocao 10 1]
+
+testeParseLinhaErroComBrancos :: Bool
+testeParseLinhaErroComBrancos =
+    parseAdocoes "adocoes.txt" "2;1\n\n5"
+    == Left (ErroParsing "adocoes.txt" 3 "A adocao deve possuir 2 campos")
+
 
 -- Agrupamento dos testes de parsing
 
@@ -787,6 +797,8 @@ casosParsing =
     , ("Serializar adotantes", testeSerializarAdotantes)
     , ("Serializar adocoes", testeSerializarAdocoes)
     , ("Parsing do estado completo", testeParseEstadoCompleto)
+    , ("Linhas em branco ignoradas", testeParseLinhasEmBranco)
+    , ("Linha do erro com linhas em branco", testeParseLinhaErroComBrancos)
     ]
 
 
@@ -990,6 +1002,15 @@ testePreservarEstado = do
          invalido == Left IdDuplicado &&
          leitura == Right estadoTeste)
 
+-- Teste de carregamento sem a pasta de dados
+
+testeCarregarSemDados :: IO Bool 
+testeCarregarSemDados = do
+
+    leitura <- carregarEstado
+
+    return 
+        (leitura == Left (FicheiroInexistente ficheiroAnimais))
 
 -- Agrupamento dos testes de persistencia
 
@@ -1014,6 +1035,8 @@ casosPersistencia = do
 
     preservar <- comPastaTeste testePreservarEstado
 
+    semDados <- comPastaTeste testeCarregarSemDados
+
     return
         [ ("Ficheiro inexistente", inexistente)
         , ("Escrita e leitura", escritaLeitura)
@@ -1026,7 +1049,56 @@ casosPersistencia = do
         , ("Persistencia de estado vazio", vazio)
         , ("Carregar dados invalidos", dadosInvalidos)
         , ("Preservar estado anterior", preservar)
+        , ("Carregar sem a pasta de dados", semDados)
         ]
+
+
+-- ==========================================
+-- Casos adicionais (gestao e cancelamento)
+-- ==========================================
+
+
+casosAdicionais :: [(String, Bool)]
+casosAdicionais =
+    [ ("Atualizar nome de um animal",
+        correuBem (any (\a -> idAnimal a == 1 && nome a == "Jacky"))
+                  (atualizarNome 1 "Jacky" animaisIniciais))
+
+    , ("Atualizar nome para vazio",
+        atualizarNome 1 "" animaisIniciais == Left NomeVazio)
+
+    , ("Marcar adotado e depois disponivel",
+        marcarComoDisponivel 1 (marcarComoAdotado 1 animaisIniciais)
+        == animaisIniciais)
+
+    , ("Adocao com adotante inexistente nao altera nada",
+        realizarAdocao 1 99 animaisIniciais
+            adotantesIniciais adocoesIniciais
+        == estadoTeste)
+
+    , ("Adotante com nome vazio",
+        adicionarAdotante adotanteNovo { nomeAdotante = "" } []
+        == Nothing)
+
+    , ("Remover adotante inexistente",
+        removerAdotante 99 adotantesIniciais == Nothing)
+
+    , ("Atualizar telefone invalido",
+        atualizarTelefone 1 "123" adotantesIniciais == Nothing)
+
+    , ("Atualizar nome de adotante",
+        fmap (map nomeAdotante)
+            (atualizarNomeAdotante 2 "Joaquim Silva" adotantesIniciais)
+        == Just ["Mariana", "Joaquim Silva", "Ana"])
+
+    , ("Cancelar adocao que nao existe",
+        cancelarAdocao 1 2 animaisIniciais
+            adotantesIniciais adocoesIniciais == Nothing)
+
+    , ("Cancelar com animal inexistente",
+        cancelarAdocao 99 1 animaisIniciais
+            adotantesIniciais adocoesIniciais == Nothing)
+    ]
 
 
 -- ==========================================
@@ -1053,6 +1125,11 @@ executarTestesFase3 = do
     mapM_ mostrarResultadoTeste casosParsing
 
     putStrLn ""
+    putStrLn "----- Casos Adicionais -----"
+
+    mapM_ mostrarResultadoTeste casosAdicionais
+
+    putStrLn ""
     putStrLn "----- Testes de Persistencia -----"
 
     persistencia <- casosPersistencia
@@ -1060,7 +1137,7 @@ executarTestesFase3 = do
     mapM_ mostrarResultadoTeste persistencia
 
     let resultados =
-            casosValidacao ++ casosParsing ++ persistencia
+            casosValidacao ++ casosParsing ++ casosAdicionais ++ persistencia
 
     let total = length resultados
 

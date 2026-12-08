@@ -4,6 +4,7 @@ import Model
 import Domain (validarAnimal, validarAdotanteE, validarEstado, mensagemErro)
 import Text.Read (readMaybe)
 import Data.List (intercalate)
+import Data.Char (isSpace)
 
 -- Separar os campos de uma linha
 
@@ -114,10 +115,12 @@ parseLinhas parser caminho texto =
   where
     percorrer _ [] = Right []
 
-    percorrer linha (x:xs) = do
-        registo <- parser caminho linha x
-        restantes <- percorrer (linha + 1) xs
-        return (registo : restantes)
+    percorrer linha (x:xs) 
+        | all isSpace x = percorrer (linha + 1) xs
+        | otherwise = do
+            registo <- parser caminho linha x
+            restantes <- percorrer (linha + 1) xs
+            return (registo : restantes)
 
 
 -- Parsing da lista de animais

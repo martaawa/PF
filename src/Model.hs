@@ -43,12 +43,13 @@ data ErroDominio
     = AnimalInexistente
     | AdotanteInexistente
     | AnimalJaAdotado
+    | AdocaoInexistente
     | IdDuplicado
     | IdInvalido
     | IdadeInvalida
     | NomeVazio
     | TelefoneInvalido
-    | EstadoInicialInvalido
+    | FormatoInvalido
     | IdAlterado
     | FicheiroInexistente FilePath
     | ErroLeitura FilePath
