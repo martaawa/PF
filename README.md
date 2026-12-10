@@ -580,10 +580,11 @@ As operações de apresentação dos resultados encontram-se no módulo `Apresen
 
 As operações de leitura e escrita de ficheiros encontram-se no módulo `Persistencia`.
 
-Foram criadas funções auxiliares para organizar a apresentação das funcionalidades:
+As principais funções do módulo `Apresentacao` são:
 
-- `mostrarPesquisas`: apresenta os resultados das pesquisas e filtragens.
-- `mostrarDisponibilidade`: apresenta a disponibilidade dos animais.
+- `menu`: apresenta as opções e chama a operação escolhida.
+- `executarAdocao` e `executarCancelamento`: leem os IDs e realizam ou cancelam uma adoção. 
+- `atualizarEstado`: guarda o novo estado e, se a escrita falhar, mantém o estado anterior.
 - `mostrarEstatisticas`: apresenta os resultados das estatísticas.
 
 Esta separação permite testar as funções dos módulos `Domain` e `Parsing` independentemente das operações de entrada e saída.
@@ -598,9 +599,9 @@ O sistema permite:
 2. Consultar os adotantes registados.
 3. Realizar uma adoção.
 4. Cancelar uma adoção.
-5. Consultar os animais adotados por determinado cliente.
-6. Pesquisar e filtrar animais.
-7. Verificar a disponibilidade dos animais.
+5. Consultar os animais adotados.
+6. Pesquisar animais pelo nome.
+7. Consultar todos os animais e as adoções registadas.
 8. Consultar as estatísticas calculadas através de folds.
 9. Carregar os dados dos ficheiros.
 10. Guardar as alterações efetuadas.
@@ -868,6 +869,8 @@ Exemplo:
 Os cabeçalhos apresentados nesta documentação servem apenas para explicar o formato e não devem ser incluídos nos ficheiros.
 
 Os ficheiros podem estar vazios quando não existem registos.
+
+As linhas em branco são ignoradas, mas a numeração das linhas mantém-se, para que os erros indiquem sempre a linha correta.
 
 ### 29. Carregamento do estado
 
@@ -1220,6 +1223,21 @@ Foram implementados 7 casos de teste:
 
 Os testes verificam se as operações válidas devolvem os resultados esperados e se as operações inválidas devolvem `Nothing`.
 
+### 9.1 Casos adicionais
+
+Na terceira fase, foram acrescentados 10 casos de teste para funcionalidades principais que ainda não tinham testes:
+
+- Atualização do nome de um animal.
+- Atualização do nome de um animal para um nome vazio.
+- Marcar um animal como adotado e depois como disponível (a lista volta a ser igual).
+- Adoção com um adotante inexistente (as listas não são alteradas).
+- Registo de um adotante com nome vazio.
+- Remoção de um adotante inexistente.
+- Atualização do telefone com um valor inválido.
+- Atualização do nome de um adotante.
+- Cancelamento de uma adoção que não existe.
+- Cancelamento com um animal inexistente.
+
 ### 10. Testes de validação do estado
 
 Na terceira fase, foram implementados 10 testes de validação do estado completo.
@@ -1241,7 +1259,7 @@ Estes testes permitem verificar se os dados são consistentes antes de serem uti
 
 ### 11. Testes de parsing e serialização
 
-Foram implementados 18 testes relacionados com a conversão dos dados.
+Foram implementados 20 testes relacionados com a conversão dos dados.
 
 | Teste | Descrição |
 |---|---|
@@ -1263,6 +1281,8 @@ Foram implementados 18 testes relacionados com a conversão dos dados.
 | `testeSerializarAdotantes` | Verifica a serialização e conversão da lista de adotantes. |
 | `testeSerializarAdocoes` | Verifica a serialização e conversão da lista de adoções. |
 | `testeParseEstadoCompleto` | Verifica a conversão do estado completo. |
+| `testeParseLinhasEmBranco` | Verifica que as linhas em branco são ignoradas. |
+| `testeParseLinhaErroComBrancos` | Verifica a linha do erro quando existem linhas em branco. |
 
 Estes testes permitem verificar se os dados externos são convertidos corretamente e se os dados inválidos são rejeitados.
 
@@ -1270,7 +1290,7 @@ Também permitem verificar se a serialização e o parsing preservam os dados or
 
 ### 12. Testes de persistência
 
-Foram implementados 11 testes relacionados com a leitura e escrita de ficheiros.
+Foram implementados 12 testes relacionados com a leitura e escrita de ficheiros.
 
 | Teste | Descrição |
 |---|---|
@@ -1285,6 +1305,7 @@ Foram implementados 11 testes relacionados com a leitura e escrita de ficheiros.
 | `testePersistenciaEstadoVazio` | Verifica a escrita e leitura de um estado vazio. |
 | `testeCarregarDadosInvalidos` | Verifica a rejeição de dados mal formatados. |
 | `testePreservarEstado` | Verifica se os dados anteriores são preservados perante uma falha de validação. |
+| `testeCarregarSemDados` | Verifica o erro quando a pasta `data` não existe. |
 
 Os testes de persistência utilizam pastas temporárias para evitar alterações nos ficheiros reais da aplicação.
 
@@ -1369,7 +1390,7 @@ Na pasta principal do projeto, executar:
 cabal test --test-show-details=direct
 ```
 
-O ficheiro `spec.hs` contém **99 resultados de testes**, distribuídos pelos seguintes grupos:
+O ficheiro `spec.hs` contém **112 resultados de testes**, distribuídos pelos seguintes grupos:
 
 | Grupo | Número de resultados |
 |---|---:|
@@ -1382,11 +1403,12 @@ O ficheiro `spec.hs` contém **99 resultados de testes**, distribuídos pelos se
 | Composição e estatísticas | 4 |
 | Gestão de adotantes e cancelamento | 7 |
 | Validação do estado | 10 |
-| Parsing e serialização | 18 |
-| Persistência | 11 |
-| **Total** | **99** |
+| Parsing e serialização | 20 |
+| Persistência | 12 |
+| Casos adicionais (gestão e cancelamento) | 10 |
+| **Total** | **112** |
 
-Na terceira fase, foram acrescentados **39 novos resultados de testes** aos 60 resultados das fases anteriores.
+Na terceira fase, foram acrescentados **52 novos resultados de testes** aos 60 resultados das fases anteriores.
 
 Cada resultado apresenta `True` quando a respetiva verificação é bem-sucedida ou `False` quando falha.
 
@@ -1395,7 +1417,7 @@ Foi utilizada a função `exitFailure` para informar o Cabal quando existem test
 Quando todas as verificações da terceira fase forem bem-sucedidas, será apresentado:
 
 ```text
-Testes da fase 3: 39/39
+Testes da fase 3: 52/52
 ```
 
 Quando todas as verificações do projeto forem bem-sucedidas, será apresentada a seguinte mensagem:
