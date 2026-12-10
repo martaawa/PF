@@ -557,6 +557,8 @@ A função `validarAdotanteE` permite obter informações mais detalhadas sobre 
 
 Na terceira fase, foi acrescentada ao menu a opção de registar um adotante. O utilizador indica o nome e o telefone, o Id é atribuído automaticamente e o número de adoções começa em 0. Este número aumenta a cada adoção e diminui quando uma adoção é cancelada.
 
+Foi também acrescentada a opção de remover um adotante. Só é possível remover um adotante que não tenha adoções, para que não fiquem registos de adoção associados a um adotante que já não existe.
+
 ### 21. Realização e cancelamento de adoções
 
 A função `realizarAdocao` verifica se o animal e o adotante existem e se o animal está disponível.
@@ -609,6 +611,7 @@ O sistema permite:
 9. Carregar os dados dos ficheiros.
 10. Guardar as alterações efetuadas.
 11. Registar um novo adotante.
+12. Remover um adotante.
 
 Após a realização de uma adoção, as listas atualizadas são utilizadas nas restantes funcionalidades.
 

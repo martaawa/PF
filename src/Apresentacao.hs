@@ -45,6 +45,7 @@ menu estado@(animais, adotantes, adocoes) = do
     putStrLn "9. Mostrar estatisticas"
     putStrLn "10. Guardar dados"
     putStrLn "11. Registar adotante"
+    putStrLn "12. Remover adotante"
     putStrLn "0. Sair"
     putStrLn "============================================"
     putStrLn "Escolhe uma opcao:"
@@ -93,6 +94,9 @@ menu estado@(animais, adotantes, adocoes) = do
 
         "11" -> 
             registarAdotante estado
+
+        "12" -> 
+            eliminarAdotante estado
 
         "0" ->
             putStrLn "Programa terminado."
@@ -237,6 +241,31 @@ registarAdotante estado@(animais, adotantes, adocoes) = do
             putStrLn ("Novo adotante: " ++ nomeNovo ++ 
                       " (ID " ++ show (idAdotante novo) ++ ")")
             atualizarEstado estado (animais, novosAdotantes, adocoes)
+
+eliminarAdotante :: Estado -> IO ()
+eliminarAdotante estado@(animais, adotantes, adocoes) = do
+
+    adotanteId <- lerInteiro "Introduz o ID do adotante a remover:"
+
+    case adotanteId of
+
+        Nothing -> do
+            putStrLn "Erro: o ID deve ser um numero inteiro."
+            menu estado
+
+        Just i ->
+
+            case removerAdotante i adotantes of
+                
+                Nothing -> do
+                    putStrLn (if clienteExiste i adotantes
+                                then "Erro: o adotante tem adocoes e nao pode ser removido."
+                                else mensagemErro AdotanteInexistente)
+                    menu estado
+
+                Just novosAdotantes -> do
+                    putStrLn ("Adotante com o ID " ++ show i ++ " removido.")
+                    atualizarEstado estado (animais, novosAdotantes, adocoes)
 
 -- Atualizar e guardar o estado
 
