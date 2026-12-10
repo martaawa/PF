@@ -1098,6 +1098,25 @@ casosAdicionais =
     , ("Cancelar com animal inexistente",
         cancelarAdocao 99 1 animaisIniciais
             adotantesIniciais adocoesIniciais == Nothing)
+    
+    , ("Proximo ID de adotante", 
+        proximoIdAdotante adotantesIniciais == 4 &&
+        proximoIdAdotante [] == 1)
+
+    , ("Novo adotante comeca com 0 adocoes e conta a primeira",
+        case adicionarAdotante
+                (Adotante (proximoIdAdotante adotantesIniciais)
+                          "Carlos" "945678901" 0)
+                adotantesIniciais of
+            Just novos ->
+                let (_, depois, _) = 
+                        realizarAdocao 1 4 animaisIniciais
+                            novos adocoesIniciais
+                in fmap numeroAdocoes (encontrarAdotante 4 novos)
+                       == Just 0 &&
+                   fmap numeroAdocoes (encontrarAdotante 4 depois)
+                       == Just 1
+            Nothing -> False)
     ]
 
 

@@ -44,6 +44,7 @@ menu estado@(animais, adotantes, adocoes) = do
     putStrLn "8. Cancelar adocao"
     putStrLn "9. Mostrar estatisticas"
     putStrLn "10. Guardar dados"
+    putStrLn "11. Registar adotante"
     putStrLn "0. Sair"
     putStrLn "============================================"
     putStrLn "Escolhe uma opcao:"
@@ -89,6 +90,9 @@ menu estado@(animais, adotantes, adocoes) = do
         "10" -> do
             guardarAlteracoes estado
             menu estado
+
+        "11" -> 
+            registarAdotante estado
 
         "0" ->
             putStrLn "Programa terminado."
@@ -207,6 +211,32 @@ executarCancelamento estado@(animais, adotantes, adocoes) = do
             putStrLn "Erro: os IDs devem ser numeros inteiros."
             menu estado
 
+registarAdotante :: Estado -> IO ()
+registarAdotante estado@(animais, adotantes, adocoes) = do
+    
+    putStrLn "Introduz o nome do adotante:"
+
+    nomeNovo <- getLine
+
+    putStrLn "Introduz o telefone do adotante (9 digitos):"
+
+    telefoneNovo <- getLine
+
+    let novo = Adotante (proximoIdAdotante adotantes)
+                        nomeNovo telefoneNovo 0
+
+    case adicionarAdotante novo adotantes of
+
+        Nothing -> do
+            putStrLn (either mensagemErro
+                             (const "Erro: nao foi possivel registar o adotante.")
+                             (validarAdotanteE novo))
+            menu estado 
+        
+        Just novosAdotantes -> do
+            putStrLn ("Novo adotante: " ++ nomeNovo ++ 
+                      " (ID " ++ show (idAdotante novo) ++ ")")
+            atualizarEstado estado (animais, novosAdotantes, adocoes)
 
 -- Atualizar e guardar o estado
 
@@ -263,9 +293,6 @@ mostrarEstatisticas (animais, adotantes, adocoes) = do
 
     putStrLn "Total de adotantes:"
     print (length adotantes)
-
-    putStrLn "Soma das idades:"
-    print (somaIdades animais)
 
     putStrLn "Idade maxima:"
     print (idadeMaxima animais)

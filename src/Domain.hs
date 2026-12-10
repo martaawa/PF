@@ -89,6 +89,9 @@ adicionarAdotante ad lista
 encontrarAdotante :: Int -> ListaDeAdotantes -> Maybe Adotante
 encontrarAdotante i = find ((== i) . idAdotante)
 
+proximoIdAdotante :: ListaDeAdotantes -> Int
+proximoIdAdotante = (+ 1) . foldr (max . idAdotante) 0
+
 removerAdotante :: Int -> ListaDeAdotantes -> Maybe ListaDeAdotantes
 removerAdotante i lista = do
     ad <- encontrarAdotante i lista

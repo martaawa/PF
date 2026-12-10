@@ -549,10 +549,13 @@ Foram implementadas funções para validar e gerir os adotantes:
 - `atualizarAdotante`: atualiza os dados de um adotante sem permitir alterar o seu ID.
 - `atualizarNomeAdotante`: atualiza o nome de um adotante.
 - `atualizarTelefone`: atualiza o telefone, mantendo a validação dos dados.
+- `proximoIdAdotante`: calcula o ID do próximo adotante, somando uma unidade ao maior ID existente.
 
 As operações de gestão de adotantes utilizam `Maybe`, devolvendo `Nothing` quando a operação não é válida.
 
 A função `validarAdotanteE` permite obter informações mais detalhadas sobre os erros durante o parsing e a validação dos dados externos.
+
+Na terceira fase, foi acrescentada ao menu a opção de registar um adotante. O utilizador indica o nome e o telefone, o Id é atribuído automaticamente e o número de adoções começa em 0. Este número aumenta a cada adoção e diminui quando uma adoção é cancelada.
 
 ### 21. Realização e cancelamento de adoções
 
@@ -591,7 +594,7 @@ Esta separação permite testar as funções dos módulos `Domain` e `Parsing` i
 
 ### 23. Integração das funcionalidades
 
-As funcionalidades desenvolvidas nas fases anteriores foram integradas na aplicação através dos módulos `Aplicacao`, `Apresentacao` e `Main`.
+As funcionalidades desenvolvidas nas fases anteriores foram integradas na aplicação através dos módulos `Apresentacao` e `Main`.
 
 O sistema permite:
 
@@ -605,6 +608,7 @@ O sistema permite:
 8. Consultar as estatísticas calculadas através de folds.
 9. Carregar os dados dos ficheiros.
 10. Guardar as alterações efetuadas.
+11. Registar um novo adotante.
 
 Após a realização de uma adoção, as listas atualizadas são utilizadas nas restantes funcionalidades.
 
@@ -1225,7 +1229,7 @@ Os testes verificam se as operações válidas devolvem os resultados esperados 
 
 ### 9.1 Casos adicionais
 
-Na terceira fase, foram acrescentados 10 casos de teste para funcionalidades principais que ainda não tinham testes:
+Na terceira fase, foram acrescentados 12 casos de teste para funcionalidades principais que ainda não tinham testes:
 
 - Atualização do nome de um animal.
 - Atualização do nome de um animal para um nome vazio.
@@ -1237,6 +1241,8 @@ Na terceira fase, foram acrescentados 10 casos de teste para funcionalidades pri
 - Atualização do nome de um adotante.
 - Cancelamento de uma adoção que não existe.
 - Cancelamento com um animal inexistente.
+- Cálculo do próximo ID de adotante.
+- Registo de um novo adotante com 0 adoções e contagem da primeira adoção.
 
 ### 10. Testes de validação do estado
 
@@ -1390,7 +1396,7 @@ Na pasta principal do projeto, executar:
 cabal test --test-show-details=direct
 ```
 
-O ficheiro `spec.hs` contém **112 resultados de testes**, distribuídos pelos seguintes grupos:
+O ficheiro `spec.hs` contém **114 resultados de testes**, distribuídos pelos seguintes grupos:
 
 | Grupo | Número de resultados |
 |---|---:|
@@ -1405,10 +1411,10 @@ O ficheiro `spec.hs` contém **112 resultados de testes**, distribuídos pelos s
 | Validação do estado | 10 |
 | Parsing e serialização | 20 |
 | Persistência | 12 |
-| Casos adicionais (gestão e cancelamento) | 10 |
-| **Total** | **112** |
+| Casos adicionais (gestão e cancelamento) | 12 |
+| **Total** | **114** |
 
-Na terceira fase, foram acrescentados **52 novos resultados de testes** aos 60 resultados das fases anteriores.
+Na terceira fase, foram acrescentados **54 novos resultados de testes** aos 60 resultados das fases anteriores.
 
 Cada resultado apresenta `True` quando a respetiva verificação é bem-sucedida ou `False` quando falha.
 
@@ -1417,7 +1423,7 @@ Foi utilizada a função `exitFailure` para informar o Cabal quando existem test
 Quando todas as verificações da terceira fase forem bem-sucedidas, será apresentado:
 
 ```text
-Testes da fase 3: 52/52
+Testes da fase 3: 54/54
 ```
 
 Quando todas as verificações do projeto forem bem-sucedidas, será apresentada a seguinte mensagem:
