@@ -7,7 +7,7 @@
 
 Este projeto foi desenvolvido para a **Unidade Curricular de Programação Funcional**, da Licenciatura em Engenharia Informática da Universidade de Trás-os-Montes e Alto Douro (UTAD).
 
-Estamos a desenvolver um sistema em Haskell para gerir animais disponíveis para adoção, registar adotantes, realizar e cancelar adoções, pesquisar animais por características e consultar estatísticas.
+Desenvolvemos um sistema em Haskell para gerir animais disponíveis para adoção, registar adotantes, realizar e cancelar adoções, pesquisar animais por características e consultar estatísticas.
 
 O sistema permite também guardar e recuperar os dados através de ficheiros de texto, garantindo a persistência dos dados entre diferentes execuções da aplicação.
 
@@ -98,7 +98,7 @@ PF/
 - **Model.hs**: contém os tipos de dados utilizados no sistema, nomeadamente `Animal`, `Adotante`, `Adocao`, `Especie`, `Sexo`, `Porte`, `Estado` e `ErroDominio`.
 - **Dados.hs**: contém as listas iniciais de animais, adotantes e adoções, bem como dados adicionais para testar as funcionalidades.
 - **Domain.hs**: contém as funções responsáveis pela lógica funcional do sistema, incluindo pesquisas, filtragem, disponibilidade, gestão de animais, adotantes, adoções, estatísticas, validação do estado completo e tratamento de erros.
-- **Aplicacao.hs**: organiza as operações da aplicação, recorrendo às funções puras do domínio.
+- **Aplicacao.hs**: contém os cenários de demonstração da segunda fase (adoção e cancelamento com dados fixos). Não é utilizado pela aplicação final, que usa o menu do módulo `Apresentacao`.
 - **Apresentacao.hs**: contém as operações de entrada e saída, a apresentação dos resultados e a interação com o utilizador através do terminal.
 - **Parsing.hs**: contém as funções responsáveis pela conversão dos dados externos em estruturas Haskell e pela serialização dessas estruturas em texto.
 - **Persistencia.hs**: contém as funções responsáveis pela leitura e escrita dos ficheiros, carregamento e armazenamento do estado e tratamento de exceções de IO.
@@ -392,6 +392,7 @@ O `foldr` é utilizado nas seguintes funções:
 - `quantosDisponiveis`: conta os animais disponíveis.
 - `contarPor`: agrupa e contabiliza animais por características.
 - `adotanteComMaisAdocoes`: determina o adotante com mais adoções.
+- proximoIdAdotante: calcula o próximo ID de adotante.
 
 Por exemplo:
 
@@ -555,7 +556,7 @@ As operações de gestão de adotantes utilizam `Maybe`, devolvendo `Nothing` qu
 
 A função `validarAdotanteE` permite obter informações mais detalhadas sobre os erros durante o parsing e a validação dos dados externos.
 
-Na terceira fase, foi acrescentada ao menu a opção de registar um adotante. O utilizador indica o nome e o telefone, o Id é atribuído automaticamente e o número de adoções começa em 0. Este número aumenta a cada adoção e diminui quando uma adoção é cancelada.
+Na terceira fase, foi acrescentada ao menu a opção de registar um adotante. O utilizador indica o nome e o telefone, o ID é atribuído automaticamente e o número de adoções começa em 0. Este número aumenta a cada adoção e diminui quando uma adoção é cancelada.
 
 Foi também acrescentada a opção de remover um adotante. Só é possível remover um adotante que não tenha adoções, para que não fiquem registos de adoção associados a um adotante que já não existe.
 
@@ -591,6 +592,8 @@ As principais funções do módulo `Apresentacao` são:
 - `executarAdocao` e `executarCancelamento`: leem os IDs e realizam ou cancelam uma adoção. 
 - `atualizarEstado`: guarda o novo estado e, se a escrita falhar, mantém o estado anterior.
 - `mostrarEstatisticas`: apresenta os resultados das estatísticas.
+- `registarAdotante`: lê o nome e o telefone, atribui o ID seguinte e regista um novo adotante.
+- `eliminarAdotante`: lê o ID e remove o adotante, se não tiver adoções.
 
 Esta separação permite testar as funções dos módulos `Domain` e `Parsing` independentemente das operações de entrada e saída.
 
@@ -978,7 +981,7 @@ Se o carregamento for bem-sucedido, o estado obtido é utilizado pela aplicaçã
 
 Caso exista algum problema, é apresentada uma mensagem de erro.
 
-Quando é realizada ou cancelada uma adoção através do menu, é calculado um novo estado através das funções do domínio.
+Quando é realizada ou cancelada uma adoção, ou quando é registado ou removido um adotante através do menu, é calculado um novo estado através das funções do domínio.
 
 O novo estado é validado e guardado através da função `guardarEstado`.
 
@@ -992,7 +995,7 @@ Esta integração permite que os dados sejam recuperados após reiniciar a aplic
 
 A aplicação encontra-se organizada nos seguintes módulos:
 
-- `Aplicacao.hs`: organiza as operações da aplicação utilizando as funções puras.
+- `Aplicacao.hs`: contém os cenários de demonstração da segunda fase (adoção e cancelamento com dados fixos). Não é utilizado pela aplicação final, que usa o menu do módulo `Apresentacao`.
 - `Apresentacao.hs`: apresenta os resultados no terminal e contém as operações de interação com o utilizador.
 - `Parsing.hs`: converte os dados externos e serializa as estruturas Haskell.
 - `Persistencia.hs`: realiza a leitura e escrita dos ficheiros.
@@ -1087,7 +1090,7 @@ Foram desenvolvidos testes para verificar o funcionamento individual das funçõ
 
 Utilizamos **10 animais, 3 adotantes e 4 registos de adoção** nos testes, pois considerámos que listas reduzidas facilitam a verificação dos resultados.
 
-Na terceira fase, foram acrescentados testes de validação do estado completo, parsing, serialização e persistência.
+Na terceira fase, foram acrescentados testes de validação do estado completo, parsing, serialização, persistência e casos adicionais de gestão e cancelamento.
 
 ### 1. Testes de Model, Dados e Domain
 
