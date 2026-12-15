@@ -392,7 +392,7 @@ O `foldr` é utilizado nas seguintes funções:
 - `quantosDisponiveis`: conta os animais disponíveis.
 - `contarPor`: agrupa e contabiliza animais por características.
 - `adotanteComMaisAdocoes`: determina o adotante com mais adoções.
-- proximoIdAdotante: calcula o próximo ID de adotante.
+- `proximoIdAdotante`: calcula o próximo ID de adotante.
 
 Por exemplo:
 
