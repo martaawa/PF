@@ -7,7 +7,9 @@
 
 Este projeto foi desenvolvido para a **Unidade Curricular de Programação Funcional**, da Licenciatura em Engenharia Informática da Universidade de Trás-os-Montes e Alto Douro (UTAD).
 
-Desenvolvemos um sistema em Haskell para gerir animais disponíveis para adoção, registar adotantes, realizar e cancelar adoções, pesquisar animais por características e consultar estatísticas.
+Desenvolvemos um sistema em Haskell para gerir animais disponíveis para adoção, registar animais e adotantes, realizar e cancelar adoções, pesquisar animais por características e consultar estatísticas.
+
+O sistema destina-se aos funcionários de um centro de adoção, que o utilizam para atender os adotantes: consultar os animais disponíveis, registar os adotantes e registar as adoções.
 
 O sistema permite também guardar e recuperar os dados através de ficheiros de texto, garantindo a persistência dos dados entre diferentes execuções da aplicação.
 
@@ -297,6 +299,8 @@ A função `proximoIdAnimal` permite calcular um novo identificador, utilizando 
 A função `adicionarAnimal` devolve `Right` com a nova lista quando a operação é válida ou `Left` com o erro correspondente.
 
 A lista original não é alterada: quando a operação é válida, a função devolve uma nova lista com o animal acrescentado.
+
+Na terceira fase, foi acrescentada ao menu a opção de registar um animal. O utilizador indica o nome, a espécie, o sexo, o porte e a idade; o ID é atribuído automaticamente e o animal fica disponível para adoção. Se algum valor for inválido, é apresentada uma mensagem de erro e os dados não são alterados.
 
 ### 12. Consultar animais de um adotante
 
@@ -594,6 +598,7 @@ As principais funções do módulo `Apresentacao` são:
 - `mostrarEstatisticas`: apresenta os resultados das estatísticas.
 - `registarAdotante`: lê o nome e o telefone, atribui o ID seguinte e regista um novo adotante.
 - `eliminarAdotante`: lê o ID e remove o adotante, se não tiver adoções.
+- `registarAnimal`: lê o nome, a espécie, o sexo, o porte e a idade, converte a espécie, o sexo e o porte com `readMaybe`, atribui o ID seguinte com `proximoIdAnimal` e regista o animal com `adicionarAnimal`, que indica o motivo de um eventual erro.
 
 Esta separação permite testar as funções dos módulos `Domain` e `Parsing` independentemente das operações de entrada e saída.
 
@@ -615,6 +620,7 @@ O sistema permite:
 10. Guardar as alterações efetuadas.
 11. Registar um novo adotante.
 12. Remover um adotante.
+13. Registar um novo animal.
 
 Após a realização de uma adoção, as listas atualizadas são utilizadas nas restantes funcionalidades.
 
@@ -981,7 +987,7 @@ Se o carregamento for bem-sucedido, o estado obtido é utilizado pela aplicaçã
 
 Caso exista algum problema, é apresentada uma mensagem de erro.
 
-Quando é realizada ou cancelada uma adoção, ou quando é registado ou removido um adotante através do menu, é calculado um novo estado através das funções do domínio.
+Quando é realizada ou cancelada uma adoção, ou quando é registado ou removido um adotante, ou registado um animal, através do menu, é calculado um novo estado através das funções do domínio.
 
 O novo estado é validado e guardado através da função `guardarEstado`.
 
@@ -1022,6 +1028,10 @@ cabal run PF
 O programa carrega os dados armazenados na pasta `data` e permite interagir com as funcionalidades disponibilizadas através do terminal.
 
 Os comandos devem ser executados na raiz do projeto, uma vez que os caminhos dos ficheiros de dados são relativos a essa pasta.
+
+Na opção 13 (registar animal), a espécie, o sexo e o porte devem ser escritos com maiúscula, tal como no código: `Cao`, `Gato`, `Tartaruga`, `Coelho`, `Passaro`; `Macho`, `Femea`; `Pequeno`, `Medio`, `Grande`.
+
+Se o Cabal mostrar o erro `permission denied (Acesso negado.)` por o projeto estar numa pasta do OneDrive, os comandos podem ser executados com `--builddir C:\cabal-build\PF` (por exemplo, `cabal run PF --builddir C:\cabal-build\PF`).
 
 ### Utilizar o GHCi
 
@@ -1481,7 +1491,7 @@ RESULTADO: TODOS OS TESTES PASSARAM!
 
 Apesar das funcionalidades implementadas, existem algumas possibilidades de melhoria:
 
-- Disponibilizar todas as operações de gestão através do menu.
+- Disponibilizar através do menu as restantes operações de gestão (remover e atualizar animais e atualizar adotantes).
 - Melhorar a apresentação dos dados no terminal.
 - Adicionar datas aos registos de adoção.
 - Manter um histórico de adoções canceladas.

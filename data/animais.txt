@@ -8,3 +8,4 @@
 8;Cao;Femea;Fifi;Pequeno;4;False
 9;Cao;Femea;Patuda;Grande;12;False
 10;Passaro;Macho;Blue;Pequeno;2;True
+11;Cao;Macho;Marco;Medio;1;False

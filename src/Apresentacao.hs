@@ -46,6 +46,7 @@ menu estado@(animais, adotantes, adocoes) = do
     putStrLn "10. Guardar dados"
     putStrLn "11. Registar adotante"
     putStrLn "12. Remover adotante"
+    putStrLn "13. Registar animal"
     putStrLn "0. Sair"
     putStrLn "============================================"
     putStrLn "Escolhe uma opcao:"
@@ -97,6 +98,9 @@ menu estado@(animais, adotantes, adocoes) = do
 
         "12" -> 
             eliminarAdotante estado
+
+        "13" ->
+            registarAnimal estado
 
         "0" ->
             putStrLn "Programa terminado."
@@ -351,3 +355,28 @@ mostrarEstatisticas (animais, adotantes, adocoes) = do
     print (adotanteComMaisAdocoes adotantes adocoes)
 
     putStrLn "=========================================="
+
+registarAnimal :: Estado -> IO ()
+registarAnimal estado@(animais, adotantes, adocoes) = do
+    putStrLn "Introduz o nome do animal:"
+    nomeNovo <- getLine
+    putStrLn "Introduz a especie (Cao, Gato, Tartaruga, Coelho, Passaro):"
+    especieTexto <- getLine
+    putStrLn "Introduz o sexo (Macho, Femea):"
+    sexoTexto <- getLine
+    putStrLn "Introduz o porte (Pequeno, Medio, Grande):"
+    porteTexto <- getLine
+    idadeNova <- lerInteiro "Introduz a idade do animal:"
+    case (readMaybe especieTexto, readMaybe sexoTexto, readMaybe porteTexto, idadeNova) of
+        (Just e, Just s, Just p, Just i) -> do
+            let novo = Animal (proximoIdAnimal animais) e s nomeNovo p i False
+            case adicionarAnimal novo animais of
+                Left erro -> do
+                    putStrLn (mensagemErro erro)
+                    menu estado
+                Right novosAnimais -> do
+                    putStrLn ("Novo animal: " ++ nomeNovo ++ " (ID " ++ show (idAnimal novo) ++ ")")
+                    atualizarEstado estado (novosAnimais, adotantes, adocoes)
+        _ -> do
+            putStrLn "Erro: especie, sexo, porte ou idade invalidos."
+            menu estado
